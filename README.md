@@ -1,57 +1,72 @@
-# Claude Code Template for Spring Boot Application
+# Claude AI Spring Boot — Person API
 
-This template provides a structured starting point for Spring Boot applications, optimized for Claude AI's code completion capabilities. It includes essential configurations and best practices to streamline development and enhance productivity.
+A multi-module Spring Boot 3.4.4 REST API exposing CRUD operations on a `Person` resource, secured with JWT/OAuth2 via Keycloak, backed by PostgreSQL, and deployable locally on Kubernetes using Skaffold.
 
-The idea behind this template is that you can just clone this repository and use it to generate the app you want with Claude Code.
+**Version:** 1.0.1
+
+## Modules
+
+| Module | Description |
+|--------|-------------|
+| `security` | OAuth2 JWT resource server configuration (reusable library) |
+| `api` | Spring Boot application — Person CRUD REST API |
+
+## Prerequisites
+
+- Java 21
+- Maven 3.9+
+- Docker / Docker Compose
+- Minikube + kubectl (for Kubernetes)
+- Skaffold (for local Kubernetes dev loop)
+
+## Running Locally with Docker Compose
 
 ```shell
-.
-├── .claude
-│   ├── agents
-│   │   ├── code-reviewer.md
-│   │   ├── devops-engineer.md
-│   │   ├── docker-expert.md
-│   │   ├── java-architect.md
-│   │   ├── kubernetes-specialist.md
-│   │   ├── security-engineer.md
-│   │   ├── spring-boot-engineer.md
-│   │   └── test-automator.md
-│   ├── settings.local.json
-│   └── skills
-│       ├── README.md
-│       ├── api-contract-review
-│       │   └── SKILL.md
-│       ├── clean-code
-│       │   └── SKILL.md
-│       ├── design-patterns
-│       │   └── SKILL.md
-│       ├── java-architect
-│       │   ├── SKILL.md
-│       │   └── references
-│       │       ├── jpa-optimization.md
-│       │       ├── reactive-webflux.md
-│       │       ├── spring-boot-setup.md
-│       │       ├── spring-security.md
-│       │       └── testing-patterns.md
-│       ├── java-code-review
-│       │   └── SKILL.md
-│       ├── jpa-patterns
-│       │   └── SKILL.md
-│       ├── logging-patterns
-│       │   └── SKILL.md
-│       ├── spring-boot-engineer
-│       │   ├── SKILL.md
-│       │   └── references
-│       │       ├── cloud.md
-│       │       ├── data.md
-│       │       ├── security.md
-│       │       ├── testing.md
-│       │       └── web.md
-│       └── spring-boot-patterns
-│           └── SKILL.md
-├── CLAUDE.md
-├── README.md
-└── pom.xml
+docker compose up -d
+mvn spring-boot:run -pl api
 ```
 
-You can find the detailed explanation and description of that that template in my post [Claude Code Template for Spring Boot](https://piotrminkowski.com/2026/03/24/claude-code-template-for-spring-boot/).
+API is available at `http://localhost:8080`.
+
+## Running on Kubernetes with Skaffold
+
+```shell
+minikube start
+skaffold dev
+```
+
+API: `http://$(minikube ip):30081`
+Keycloak: `http://$(minikube ip):30080`
+
+## Obtaining a JWT Token
+
+```shell
+curl -X POST http://localhost:8080/realms/spring-boot/protocol/openid-connect/token \
+  -d "grant_type=password" \
+  -d "client_id=api-client" \
+  -d "client_secret=api-secret" \
+  -d "username=testuser" \
+  -d "password=testpassword"
+```
+
+## API Endpoints
+
+All endpoints require `Authorization: Bearer <token>`.
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/persons` | List all persons |
+| GET | `/persons/{id}` | Get person by ID (404 if not found) |
+| POST | `/persons` | Create person (201) |
+| PUT | `/persons/{id}` | Update person (404 if not found) |
+| DELETE | `/persons/{id}` | Delete person (204, 404 if not found) |
+
+## Person Fields
+
+`id`, `firstName`, `lastName`, `email`, `phone`, `birthDate`, `gender` (MALE/FEMALE/OTHER), `street`, `city`, `country`, `zipCode`, `createdAt`, `updatedAt`
+
+## Running Tests
+
+```shell
+mvn test
+```
