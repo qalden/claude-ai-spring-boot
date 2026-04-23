@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api-config
+data:
+  SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/persons
+  KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/spring-boot
