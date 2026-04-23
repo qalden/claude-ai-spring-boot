@@ -1,5 +1,9 @@
 package pl.piomin.services.api.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -11,6 +15,7 @@ import java.util.NoSuchElementException;
 
 @RestController
 @RequestMapping("/persons")
+@Tag(name = "Person", description = "Person management API")
 public class PersonController {
 
     private final PersonService service;
@@ -20,11 +25,18 @@ public class PersonController {
     }
 
     @GetMapping
+    @Operation(summary = "List all persons")
+    @ApiResponse(responseCode = "200", description = "Success")
     public List<Person> findAll() {
         return service.findAll();
     }
 
     @GetMapping("/{id}")
+    @Operation(summary = "Get person by ID")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Person found"),
+        @ApiResponse(responseCode = "404", description = "Person not found")
+    })
     public ResponseEntity<Person> findById(@PathVariable Long id) {
         try {
             return ResponseEntity.ok(service.findById(id));
@@ -34,11 +46,18 @@ public class PersonController {
     }
 
     @PostMapping
+    @Operation(summary = "Create a new person")
+    @ApiResponse(responseCode = "201", description = "Person created")
     public ResponseEntity<Person> create(@RequestBody Person person) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(person));
     }
 
     @PutMapping("/{id}")
+    @Operation(summary = "Update an existing person")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Person updated"),
+        @ApiResponse(responseCode = "404", description = "Person not found")
+    })
     public ResponseEntity<Person> update(@PathVariable Long id, @RequestBody Person person) {
         try {
             return ResponseEntity.ok(service.update(id, person));
@@ -48,6 +67,11 @@ public class PersonController {
     }
 
     @DeleteMapping("/{id}")
+    @Operation(summary = "Delete a person")
+    @ApiResponses({
+        @ApiResponse(responseCode = "204", description = "Person deleted"),
+        @ApiResponse(responseCode = "404", description = "Person not found")
+    })
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         try {
             service.delete(id);
