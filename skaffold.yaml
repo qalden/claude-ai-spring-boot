@@ -1,0 +1,14 @@
+apiVersion: skaffold/v4beta11
+kind: Config
+metadata:
+  name: person-api
+build:
+  artifacts:
+    - image: person-api
+      context: api
+      jib:
+        project: pl.piomin.services:api
+deploy:
+  kubectl:
+    manifests:
+      - k8s/*.yaml
