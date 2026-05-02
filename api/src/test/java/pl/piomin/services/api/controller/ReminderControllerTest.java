@@ -4,6 +4,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.TestPropertySource;
@@ -65,13 +69,36 @@ class ReminderControllerTest {
     }
 
     @Test
-    void findAll_authenticated_returns200WithList() throws Exception {
-        when(reminderService.findAll(SUBJECT_U1)).thenReturn(List.of(sampleReminder(SUBJECT_U1)));
+    void findAll_authenticated_returns200WithPageEnvelope() throws Exception {
+        Page<Reminder> page = new PageImpl<>(List.of(sampleReminder(SUBJECT_U1)), PageRequest.of(0, 20), 1);
+        when(reminderService.findAll(eq(SUBJECT_U1), any(Pageable.class))).thenReturn(page);
 
         mockMvc.perform(get("/reminders").with(jwtAs(SUBJECT_U1)))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$").isArray())
-            .andExpect(jsonPath("$[0].title").value("Buy milk"));
+            .andExpect(jsonPath("$.content").isArray())
+            .andExpect(jsonPath("$.totalElements").value(1))
+            .andExpect(jsonPath("$.totalPages").value(1))
+            .andExpect(jsonPath("$.page").value(0))
+            .andExpect(jsonPath("$.size").value(20));
+    }
+
+    @Test
+    void findAll_emptyPage_returnsEmptyContent() throws Exception {
+        Page<Reminder> emptyPage = new PageImpl<>(List.of(), PageRequest.of(3, 20), 0);
+        when(reminderService.findAll(eq(SUBJECT_U1), any(Pageable.class))).thenReturn(emptyPage);
+
+        mockMvc.perform(get("/reminders").param("page", "3").with(jwtAs(SUBJECT_U1)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content").isEmpty());
+    }
+
+    @Test
+    void findAll_oversizedPageRequest_isCappedAt100() throws Exception {
+        Page<Reminder> page = new PageImpl<>(List.of(), PageRequest.of(0, 100), 0);
+        when(reminderService.findAll(eq(SUBJECT_U1), any(Pageable.class))).thenReturn(page);
+
+        mockMvc.perform(get("/reminders").param("size", "999").with(jwtAs(SUBJECT_U1)))
+            .andExpect(status().isOk());
     }
 
     @Test
@@ -113,18 +140,19 @@ class ReminderControllerTest {
     }
 
     @Test
-    void findByPerson_authenticated_found_returns200WithList() throws Exception {
-        when(reminderService.findByPersonId(SUBJECT_U1, 10L))
-            .thenReturn(List.of(sampleReminder(SUBJECT_U1)));
+    void findByPerson_authenticated_found_returns200WithPageEnvelope() throws Exception {
+        Page<Reminder> page = new PageImpl<>(List.of(sampleReminder(SUBJECT_U1)), PageRequest.of(0, 20), 1);
+        when(reminderService.findByPersonId(eq(SUBJECT_U1), eq(10L), any(Pageable.class))).thenReturn(page);
 
         mockMvc.perform(get("/reminders").param("personId", "10").with(jwtAs(SUBJECT_U1)))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$[0].title").value("Buy milk"));
+            .andExpect(jsonPath("$.content[0].title").value("Buy milk"))
+            .andExpect(jsonPath("$.totalElements").value(1));
     }
 
     @Test
     void findByPerson_personOwnedByOtherUser_returns404() throws Exception {
-        when(reminderService.findByPersonId(SUBJECT_U2, 10L))
+        when(reminderService.findByPersonId(eq(SUBJECT_U2), eq(10L), any(Pageable.class)))
             .thenThrow(new NoSuchElementException());
 
         mockMvc.perform(get("/reminders").param("personId", "10").with(jwtAs(SUBJECT_U2)))

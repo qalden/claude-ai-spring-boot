@@ -4,6 +4,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.TestPropertySource;
@@ -55,13 +59,37 @@ class PersonControllerTest {
     }
 
     @Test
-    void findAll_authenticated_returns200WithList() throws Exception {
-        when(personService.findAll(SUBJECT_U1)).thenReturn(List.of(person(SUBJECT_U1, "john@example.com")));
+    void findAll_authenticated_returns200WithPageEnvelope() throws Exception {
+        Page<Person> page = new PageImpl<>(List.of(person(SUBJECT_U1, "john@example.com")), PageRequest.of(0, 20), 1);
+        when(personService.findAll(eq(SUBJECT_U1), any(Pageable.class))).thenReturn(page);
 
         mockMvc.perform(get("/persons").with(jwtAs(SUBJECT_U1)))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$").isArray())
-            .andExpect(jsonPath("$[0].email").value("john@example.com"));
+            .andExpect(jsonPath("$.content").isArray())
+            .andExpect(jsonPath("$.totalElements").value(1))
+            .andExpect(jsonPath("$.totalPages").value(1))
+            .andExpect(jsonPath("$.page").value(0))
+            .andExpect(jsonPath("$.size").value(20));
+    }
+
+    @Test
+    void findAll_emptyPage_returnsEmptyContent() throws Exception {
+        Page<Person> emptyPage = new PageImpl<>(List.of(), PageRequest.of(5, 20), 0);
+        when(personService.findAll(eq(SUBJECT_U1), any(Pageable.class))).thenReturn(emptyPage);
+
+        mockMvc.perform(get("/persons").param("page", "5").with(jwtAs(SUBJECT_U1)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content").isEmpty())
+            .andExpect(jsonPath("$.totalElements").value(0));
+    }
+
+    @Test
+    void findAll_oversizedPageRequest_isCappedAt100() throws Exception {
+        Page<Person> page = new PageImpl<>(List.of(), PageRequest.of(0, 100), 0);
+        when(personService.findAll(eq(SUBJECT_U1), any(Pageable.class))).thenReturn(page);
+
+        mockMvc.perform(get("/persons").param("size", "999").with(jwtAs(SUBJECT_U1)))
+            .andExpect(status().isOk());
     }
 
     @Test

@@ -5,19 +5,24 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
+import pl.piomin.services.api.dto.PageResponse;
 import pl.piomin.services.api.dto.PersonRequest;
 import pl.piomin.services.api.entity.Person;
 import pl.piomin.services.api.service.PersonService;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/persons")
 @Tag(name = "Person", description = "Person management API")
 public class PersonController {
+
+    static final int MAX_PAGE_SIZE = 100;
 
     private final PersonService service;
 
@@ -26,10 +31,13 @@ public class PersonController {
     }
 
     @GetMapping
-    @Operation(summary = "List persons owned by the authenticated user")
+    @Operation(summary = "List persons owned by the authenticated user (paginated)")
     @ApiResponse(responseCode = "200", description = "Success")
-    public List<Person> findAll(JwtAuthenticationToken auth) {
-        return service.findAll(auth.getName());
+    public PageResponse<Person> findAll(
+            @ParameterObject @PageableDefault(size = 20) Pageable pageable,
+            JwtAuthenticationToken auth) {
+        Pageable capped = capPageSize(pageable);
+        return PageResponse.from(service.findAll(auth.getName(), capped));
     }
 
     @GetMapping("/{id}")
@@ -74,5 +82,12 @@ public class PersonController {
     })
     public void delete(@PathVariable Long id, JwtAuthenticationToken auth) {
         service.delete(auth.getName(), id);
+    }
+
+    private static Pageable capPageSize(Pageable pageable) {
+        if (pageable.getPageSize() <= MAX_PAGE_SIZE) {
+            return pageable;
+        }
+        return PageRequest.of(pageable.getPageNumber(), MAX_PAGE_SIZE, pageable.getSort());
     }
 }

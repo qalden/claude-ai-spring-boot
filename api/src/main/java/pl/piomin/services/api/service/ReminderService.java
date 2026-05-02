@@ -1,5 +1,7 @@
 package pl.piomin.services.api.service;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.piomin.services.api.dto.ReminderCreateRequest;
@@ -30,6 +32,10 @@ public class ReminderService {
         return repository.findAllByOwnerSubject(ownerSubject);
     }
 
+    public Page<Reminder> findAll(String ownerSubject, Pageable pageable) {
+        return repository.findAllByOwnerSubject(ownerSubject, pageable);
+    }
+
     public Reminder findById(String ownerSubject, Long id) {
         return repository.findByIdAndOwnerSubject(id, ownerSubject)
             .orElseThrow(() -> new NoSuchElementException("Reminder not found: " + id));
@@ -40,6 +46,13 @@ public class ReminderService {
             throw new NoSuchElementException("Person not found: " + personId);
         }
         return repository.findByPersonIdAndOwnerSubject(personId, ownerSubject);
+    }
+
+    public Page<Reminder> findByPersonId(String ownerSubject, Long personId, Pageable pageable) {
+        if (!personRepository.existsByIdAndOwnerSubject(personId, ownerSubject)) {
+            throw new NoSuchElementException("Person not found: " + personId);
+        }
+        return repository.findByPersonIdAndOwnerSubject(personId, ownerSubject, pageable);
     }
 
     @Transactional

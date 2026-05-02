@@ -29,6 +29,29 @@ public class ApiSecurityConfig {
     }
 
     /**
+     * Actuator filter chain — present regardless of whether spring-boot-starter-actuator
+     * is on the classpath (it simply matches no requests when actuator is absent).
+     *
+     * /actuator/health and /actuator/info are permitted without auth (load-balancer probes).
+     * Every other /actuator/** path requires ROLE_admin or is denied.
+     *
+     * Order(2) sits above the main API chain (no explicit order = lowest priority).
+     */
+    @Bean
+    @Order(2)
+    public SecurityFilterChain actuatorFilterChain(HttpSecurity http) throws Exception {
+        http
+            .securityMatcher("/actuator/**")
+            .csrf(AbstractHttpConfigurer::disable)
+            .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/actuator/health", "/actuator/info").permitAll()
+                .anyRequest().hasRole("admin"))
+            .oauth2ResourceServer(oauth2 -> oauth2.jwt(j -> j.jwtAuthenticationConverter(jwtAuthenticationConverter)));
+        return http.build();
+    }
+
+    /**
      * Swagger / OpenAPI endpoints handled by their own filter chain so they participate in
      * Spring Security (header processing, CSP, etc.) instead of bypassing it via
      * WebSecurityCustomizer.ignoring(). Allowed only outside the prod profile.

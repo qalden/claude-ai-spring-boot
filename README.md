@@ -2,7 +2,45 @@
 
 A multi-module Spring Boot 3.4.4 REST API exposing CRUD operations on `Person` and `Reminder` resources, secured with JWT/OAuth2 via Keycloak, backed by PostgreSQL, and deployable locally on Kubernetes using Skaffold.
 
-**Version:** 1.0.6
+**Version:** 1.0.7
+
+### v1.0.7 — Pagination, DDL safety, and actuator hardening
+
+**Breaking change:** `GET /persons` and `GET /reminders` (including `GET /reminders?personId={id}`)
+no longer return a bare JSON array. They now return a stable pagination envelope:
+
+```json
+{
+  "content": [ ... ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 42,
+  "totalPages": 3
+}
+```
+
+Clients that relied on the previous array shape must be updated to read `content`.
+
+- **Pagination on list endpoints (M4).** All three list endpoints (`GET /persons`,
+  `GET /reminders`, `GET /reminders?personId={id}`) accept standard Spring `Pageable`
+  parameters (`page`, `size`, `sort`). Defaults: `page=0`, `size=20`. Maximum `size` is
+  capped at **100** — requests for larger pages are silently reduced. A page number beyond
+  the total number of pages returns an empty `content` array (no error). Results remain
+  scoped to the authenticated user's `ownerSubject` across all pages.
+- **DDL-auto safety (M3 follow-up).** `application.yml` now defaults
+  `spring.jpa.hibernate.ddl-auto: validate`. A stray production startup no longer wipes the
+  schema. The `dev` profile (`application-dev.yml`) overrides this to `create-drop` so local
+  development (`mvn spring-boot:run -pl api`) continues unchanged — `dev` is the default
+  active profile. In production (deploy with `--spring.profiles.active=prod` or omit `dev`),
+  `validate` is in effect and the schema must already exist (created via migration tool or
+  DBA script).
+- **Actuator hardening (M2, preventative).** `application.yml` documents the safe
+  `management.*` configuration to use when `spring-boot-starter-actuator` is later added
+  (`health` and `info` only, no details). A dedicated `SecurityFilterChain` (Order 2) in
+  `ApiSecurityConfig` explicitly permits `/actuator/health` and `/actuator/info` without
+  authentication, and requires `ROLE_admin` for every other `/actuator/**` path — unauthenticated
+  requests return **401**, never a leaky **404**. This chain is active now and simply matches
+  no requests until actuator is added to the classpath.
 
 ### v1.0.6 — Security hardening
 

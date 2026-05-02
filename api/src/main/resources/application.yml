@@ -8,8 +8,11 @@ spring:
     username: ${DB_USERNAME:postgres}
     password: ${DB_PASSWORD:postgres}
   jpa:
+    # Safe default: validate schema on startup — schema must already exist (e.g. via Flyway/Liquibase or a DBA).
+    # Override in the dev profile (application-dev.yml) with create-drop for local development.
+    # NEVER override this with create-drop or create in a production environment.
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: validate
     show-sql: false
     properties:
       hibernate:
@@ -31,3 +34,16 @@ server:
     include-stacktrace: never
     include-binding-errors: never
     include-exception: false
+
+# ---- Actuator hardening (wire before adding spring-boot-starter-actuator) ----
+# When actuator is added to the classpath, these settings limit exposure to safe endpoints only.
+# The SecurityFilterChain in ApiSecurityConfig enforces auth on all /actuator/** paths except
+# /actuator/health and /actuator/info (which are publicly accessible for load-balancer probes).
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never

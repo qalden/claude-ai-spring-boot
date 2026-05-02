@@ -1,5 +1,7 @@
 package pl.piomin.services.api.service;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.piomin.services.api.dto.PersonRequest;
@@ -21,6 +23,10 @@ public class PersonService {
 
     public List<Person> findAll(String ownerSubject) {
         return repository.findAllByOwnerSubject(ownerSubject);
+    }
+
+    public Page<Person> findAll(String ownerSubject, Pageable pageable) {
+        return repository.findAllByOwnerSubject(ownerSubject, pageable);
     }
 
     public Person findById(String ownerSubject, Long id) {

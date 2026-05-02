@@ -1,0 +1,8 @@
+spring:
+  flyway:
+    enabled: false
+  jpa:
+    hibernate:
+      # Recreate schema on startup — for local development only.
+      # This is intentionally NOT present in application.yml (which defaults to validate).
+      ddl-auto: create-drop
