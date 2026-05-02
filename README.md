@@ -1,15 +1,61 @@
-# Claude AI Spring Boot — Person API
+# Claude AI Spring Boot — Person & Reminder API
 
-A multi-module Spring Boot 3.4.4 REST API exposing CRUD operations on a `Person` resource, secured with JWT/OAuth2 via Keycloak, backed by PostgreSQL, and deployable locally on Kubernetes using Skaffold.
+A multi-module Spring Boot 3.4.4 REST API exposing CRUD operations on `Person` and `Reminder` resources, secured with JWT/OAuth2 via Keycloak, backed by PostgreSQL, and deployable locally on Kubernetes using Skaffold.
 
-**Version:** 1.0.1
+**Version:** 1.0.6
+
+### v1.0.6 — Security hardening
+
+A defence-in-depth security pass closed the issues listed below. Backwards-incompatible API
+shape changes are noted explicitly.
+
+- **Per-user ownership model (IDOR closure).** Every `Person` and `Reminder` has an
+  `ownerSubject` column populated server-side from the JWT `sub` claim on create. All
+  reads, updates, and deletes are scoped to the calling user. Cross-owner access returns
+  **404** (not 403) to avoid disclosing record existence. Reminders can only reference a
+  `Person` owned by the same user.
+- **Request DTOs (mass-assignment closure).** JPA entities are no longer used as
+  request bodies. New DTOs (`PersonRequest`, `ReminderCreateRequest`,
+  `ReminderUpdateRequest`) define the JSON boundary, with Bean-Validation
+  (`@NotBlank`, `@Email`, `@Future`, `@Size`, `@NotNull`). Clients cannot inject `id`,
+  `ownerSubject`, audit timestamps, or — for updates — re-assign `personId`.
+- **Swagger filter-chain regression fixed (C3).** `WebSecurityCustomizer.ignoring()` is
+  gone. Swagger / OpenAPI paths now flow through their own ordered `SecurityFilterChain`
+  with `permitAll()` outside `prod` and **`denyAll()`** under `--spring.profiles.active=prod`,
+  so the SpringDoc starter can stay on the classpath without exposure.
+- **JWT validation hardened (H1).** `application.yml` declares `audiences:
+  [person-api]` and pins `jws-algorithms: [RS256]`. A new
+  `KeycloakJwtAuthenticationConverter` (in the `security` module) extracts
+  `realm_access.roles` into `ROLE_*` authorities and sets the principal name to the JWT
+  `sub`.
+- **docker-compose secrets and host bindings (H3).** All host ports bind to
+  `127.0.0.1`. Postgres, pgAdmin, and Keycloak credentials are read from `.env` via
+  `${VAR:?required}` references — no defaults. `pgadmin4:8.14` is pinned (no more
+  `:latest`). Copy `.env.example` to `.env` and replace every value before bringing
+  the stack up. `.env` is gitignored.
+- **Global exception handler (M1).** `@RestControllerAdvice` returns RFC-7807
+  `ProblemDetail` bodies with stable, generic `detail` strings. SQL state, stack traces,
+  binding-error pretty-prints, and exception class names never reach clients
+  (`server.error.include-*: never`). Internal details are logged server-side at WARN/ERROR
+  with the original exception.
+
+> **Local development only.** `docker-compose.yaml` is for development on a trusted
+> machine. Never expose this stack to a public network or use it in production.
+
+### v1.0.5 — Rich Domain Model refactor
+`Person` and `Reminder` entities replaced their anemic getter/setter design with a rich domain model:
+- Public constructors enforce required-field invariants (`firstName`, `lastName`, `email`; `title`, `remindAt`, `person`).
+- No public setters for `id`, `createdAt`, or `updatedAt` — audit fields are JPA-managed only.
+- `Person` exposes `updateContactDetails()`, `updateAddress()`, and `changeEmail()` (with `@` validation).
+- `Reminder` exposes `reschedule()`, `changePriority()`, `markCompleted()`, and `cancel()` with status-transition guards (`IllegalStateException` on illegal transitions).
+- `Address` introduced as a JPA `@Embeddable` value object grouping street/city/country/zipCode.
 
 ## Modules
 
 | Module | Description |
 |--------|-------------|
-| `security` | OAuth2 JWT resource server configuration (reusable library) |
-| `api` | Spring Boot application — Person CRUD REST API |
+| `security` | OAuth2 JWT resource server library — `KeycloakJwtAuthenticationConverter` bean; consumers declare their own `SecurityFilterChain` |
+| `api` | Spring Boot application — Person & Reminder CRUD REST API; owns the `SecurityFilterChain`s |
 
 ## Prerequisites
 
@@ -22,7 +68,8 @@ A multi-module Spring Boot 3.4.4 REST API exposing CRUD operations on a `Person`
 ## Running Locally with Docker Compose
 
 ```shell
-docker compose up -d
+cp .env.example .env       # then edit .env and replace every placeholder
+docker compose --env-file .env up -d
 mvn spring-boot:run -pl api
 ```
 
@@ -40,6 +87,10 @@ Keycloak: `http://$(minikube ip):30080`
 
 ## Obtaining a JWT Token
 
+The token must be issued by the configured Keycloak realm and **must have `aud=person-api`**
+(or whatever `JWT_AUDIENCE` is set to) and be signed with `RS256`. Tokens missing the
+audience or using a different algorithm are rejected with **401**.
+
 ```shell
 curl -X POST http://localhost:8080/realms/spring-boot/protocol/openid-connect/token \
   -d "grant_type=password" \
@@ -51,22 +102,60 @@ curl -X POST http://localhost:8080/realms/spring-boot/protocol/openid-connect/to
 
 ## API Endpoints
 
-All endpoints require `Authorization: Bearer <token>`.
+All endpoints require `Authorization: Bearer <token>`. Records are scoped to the
+authenticated user (JWT `sub`); a record owned by another user appears as **404**.
+
+### Person
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/persons` | List all persons |
-| GET | `/persons/{id}` | Get person by ID (404 if not found) |
-| POST | `/persons` | Create person (201) |
-| PUT | `/persons/{id}` | Update person (404 if not found) |
-| DELETE | `/persons/{id}` | Delete person (204, 404 if not found) |
+| GET | `/persons` | List the caller's persons |
+| GET | `/persons/{id}` | Get caller's person by ID (404 if not owned or not found) |
+| POST | `/persons` | Create person (201) — owner derived from JWT `sub` |
+| PUT | `/persons/{id}` | Update caller's person (404 if not owned or not found) |
+| DELETE | `/persons/{id}` | Delete caller's person (204, 404 if not owned or not found) |
 
-## Person Fields
+### Reminder
 
-`id`, `firstName`, `lastName`, `email`, `phone`, `birthDate`, `gender` (MALE/FEMALE/OTHER), `street`, `city`, `country`, `zipCode`, `createdAt`, `updatedAt`
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/reminders` | List the caller's reminders |
+| GET | `/reminders?personId={id}` | List caller's reminders for one person (404 if person not owned/missing) |
+| GET | `/reminders/{id}` | Get caller's reminder by ID (404 if not owned or not found) |
+| POST | `/reminders` | Create reminder (201, 400 invalid, 404 if `personId` not owned by caller) |
+| PUT | `/reminders/{id}` | Update caller's reminder (404 if not owned or not found) |
+| DELETE | `/reminders/{id}` | Delete caller's reminder (204, 404 if not owned or not found) |
+
+### Error responses
+
+All non-2xx responses are RFC-7807 `application/problem+json` documents:
+
+```json
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "Validation failed",
+  "errors": { "email": "must be a well-formed email address" }
+}
+```
+
+The `detail` field never contains SQL state, stack traces, or exception class names.
+
+## Fields
+
+**Person request:** `firstName`, `lastName`, `email`, `phone`, `birthDate`, `gender` (`MALE`/`FEMALE`/`OTHER`), `street`, `city`, `country`, `zipCode`
+
+**Person response:** above + `id`, `ownerSubject`, `address` (embedded), `createdAt`, `updatedAt`
+
+**Reminder create request:** `title`, `description`, `remindAt` (must be in the future), `priority` (`LOW`/`MEDIUM`/`HIGH`), `personId`
+
+**Reminder update request:** `title`, `description`, `remindAt`, `priority`, `status` (`PENDING`/`COMPLETED`/`CANCELLED`)
+
+**Reminder response:** above + `id`, `ownerSubject`, `person` (full nested record), `createdAt`, `updatedAt`
 
 ## Running Tests
 
 ```shell
-mvn test
+mvn verify
 ```

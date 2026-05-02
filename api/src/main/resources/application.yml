@@ -1,6 +1,8 @@
 spring:
   application:
     name: person-api
+  profiles:
+    active: dev
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/persons}
     username: ${DB_USERNAME:postgres}
@@ -17,6 +19,15 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8080/realms/spring-boot}
+          audiences:
+            - ${JWT_AUDIENCE:person-api}
+          jws-algorithms:
+            - RS256
 
 server:
   port: 8080
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+    include-exception: false

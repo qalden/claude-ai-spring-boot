@@ -1,0 +1,282 @@
+package pl.piomin.services.api.controller;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import pl.piomin.services.api.config.ApiSecurityConfig;
+import pl.piomin.services.api.dto.ReminderCreateRequest;
+import pl.piomin.services.api.dto.ReminderUpdateRequest;
+import pl.piomin.services.api.entity.Person;
+import pl.piomin.services.api.entity.Reminder;
+import pl.piomin.services.api.service.ReminderService;
+import pl.piomin.services.security.SecurityConfig;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.NoSuchElementException;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(ReminderController.class)
+@Import({ApiSecurityConfig.class, SecurityConfig.class})
+@TestPropertySource(properties = "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost/jwks")
+class ReminderControllerTest {
+
+    private static final String SUBJECT_U1 = "u1";
+    private static final String SUBJECT_U2 = "u2";
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private ReminderService reminderService;
+
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
+
+    private static org.springframework.test.web.servlet.request.RequestPostProcessor jwtAs(String subject) {
+        return jwt().jwt(j -> j.subject(subject));
+    }
+
+    private Reminder sampleReminder(String owner) {
+        Person p = new Person(owner, "John", "Doe", "owner@example.com");
+        return new Reminder(owner, "Buy milk", LocalDateTime.of(2030, 1, 1, 9, 0), p);
+    }
+
+    private String createBody() {
+        return "{\"title\":\"Buy milk\",\"remindAt\":\"2999-01-01T09:00:00\",\"personId\":10}";
+    }
+
+    private String updateBody() {
+        return "{\"title\":\"Updated\",\"remindAt\":\"2030-01-01T09:00:00\"}";
+    }
+
+    @Test
+    void findAll_authenticated_returns200WithList() throws Exception {
+        when(reminderService.findAll(SUBJECT_U1)).thenReturn(List.of(sampleReminder(SUBJECT_U1)));
+
+        mockMvc.perform(get("/reminders").with(jwtAs(SUBJECT_U1)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$").isArray())
+            .andExpect(jsonPath("$[0].title").value("Buy milk"));
+    }
+
+    @Test
+    void findAll_unauthenticated_returns401() throws Exception {
+        mockMvc.perform(get("/reminders"))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void findById_authenticated_found_returns200() throws Exception {
+        when(reminderService.findById(SUBJECT_U1, 1L)).thenReturn(sampleReminder(SUBJECT_U1));
+
+        mockMvc.perform(get("/reminders/1").with(jwtAs(SUBJECT_U1)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.title").value("Buy milk"))
+            .andExpect(jsonPath("$.person.email").value("owner@example.com"));
+    }
+
+    @Test
+    void findById_authenticated_notFound_returns404() throws Exception {
+        when(reminderService.findById(SUBJECT_U1, 99L)).thenThrow(new NoSuchElementException());
+
+        mockMvc.perform(get("/reminders/99").with(jwtAs(SUBJECT_U1)))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void findById_otherUserOwnsRecord_returns404() throws Exception {
+        when(reminderService.findById(SUBJECT_U2, 1L)).thenThrow(new NoSuchElementException());
+
+        mockMvc.perform(get("/reminders/1").with(jwtAs(SUBJECT_U2)))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void findById_unauthenticated_returns401() throws Exception {
+        mockMvc.perform(get("/reminders/1"))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void findByPerson_authenticated_found_returns200WithList() throws Exception {
+        when(reminderService.findByPersonId(SUBJECT_U1, 10L))
+            .thenReturn(List.of(sampleReminder(SUBJECT_U1)));
+
+        mockMvc.perform(get("/reminders").param("personId", "10").with(jwtAs(SUBJECT_U1)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].title").value("Buy milk"));
+    }
+
+    @Test
+    void findByPerson_personOwnedByOtherUser_returns404() throws Exception {
+        when(reminderService.findByPersonId(SUBJECT_U2, 10L))
+            .thenThrow(new NoSuchElementException());
+
+        mockMvc.perform(get("/reminders").param("personId", "10").with(jwtAs(SUBJECT_U2)))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void create_authenticated_returns201() throws Exception {
+        when(reminderService.create(eq(SUBJECT_U1), any(ReminderCreateRequest.class)))
+            .thenReturn(sampleReminder(SUBJECT_U1));
+
+        mockMvc.perform(post("/reminders").with(jwtAs(SUBJECT_U1))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(createBody()))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.title").value("Buy milk"));
+    }
+
+    @Test
+    void create_pastRemindAt_returns400() throws Exception {
+        mockMvc.perform(post("/reminders").with(jwtAs(SUBJECT_U1))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"Buy milk\",\"remindAt\":\"2000-01-01T09:00:00\",\"personId\":10}"))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void create_missingTitle_returns400() throws Exception {
+        mockMvc.perform(post("/reminders").with(jwtAs(SUBJECT_U1))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"remindAt\":\"2999-01-01T09:00:00\",\"personId\":10}"))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void create_missingPersonId_returns400() throws Exception {
+        mockMvc.perform(post("/reminders").with(jwtAs(SUBJECT_U1))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"x\",\"remindAt\":\"2999-01-01T09:00:00\"}"))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void create_personOwnedByOtherUser_returns404() throws Exception {
+        when(reminderService.create(eq(SUBJECT_U2), any(ReminderCreateRequest.class)))
+            .thenThrow(new NoSuchElementException());
+
+        mockMvc.perform(post("/reminders").with(jwtAs(SUBJECT_U2))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(createBody()))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void create_extraOwnerSubjectField_isIgnored() throws Exception {
+        when(reminderService.create(eq(SUBJECT_U1), any(ReminderCreateRequest.class)))
+            .thenReturn(sampleReminder(SUBJECT_U1));
+
+        mockMvc.perform(post("/reminders").with(jwtAs(SUBJECT_U1))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"Buy milk\",\"remindAt\":\"2999-01-01T09:00:00\","
+                       + "\"personId\":10,\"ownerSubject\":\"hijacked\",\"status\":\"COMPLETED\"}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.ownerSubject").value(SUBJECT_U1));
+    }
+
+    @Test
+    void create_unauthenticated_returns401() throws Exception {
+        mockMvc.perform(post("/reminders")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}"))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void update_authenticated_found_returns200() throws Exception {
+        when(reminderService.update(eq(SUBJECT_U1), eq(1L), any(ReminderUpdateRequest.class)))
+            .thenReturn(sampleReminder(SUBJECT_U1));
+
+        mockMvc.perform(put("/reminders/1").with(jwtAs(SUBJECT_U1))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(updateBody()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.title").value("Buy milk"));
+    }
+
+    @Test
+    void update_otherUserOwnsRecord_returns404() throws Exception {
+        when(reminderService.update(eq(SUBJECT_U2), eq(1L), any(ReminderUpdateRequest.class)))
+            .thenThrow(new NoSuchElementException());
+
+        mockMvc.perform(put("/reminders/1").with(jwtAs(SUBJECT_U2))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(updateBody()))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void update_authenticated_notFound_returns404() throws Exception {
+        when(reminderService.update(eq(SUBJECT_U1), eq(99L), any(ReminderUpdateRequest.class)))
+            .thenThrow(new NoSuchElementException());
+
+        mockMvc.perform(put("/reminders/99").with(jwtAs(SUBJECT_U1))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(updateBody()))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void update_extraPersonIdField_isIgnored() throws Exception {
+        when(reminderService.update(eq(SUBJECT_U1), eq(1L), any(ReminderUpdateRequest.class)))
+            .thenReturn(sampleReminder(SUBJECT_U1));
+
+        mockMvc.perform(put("/reminders/1").with(jwtAs(SUBJECT_U1))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"Updated\",\"remindAt\":\"2030-01-01T09:00:00\",\"personId\":99}"))
+            .andExpect(status().isOk());
+    }
+
+    @Test
+    void update_unauthenticated_returns401() throws Exception {
+        mockMvc.perform(put("/reminders/1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}"))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void delete_authenticated_returns204() throws Exception {
+        mockMvc.perform(delete("/reminders/1").with(jwtAs(SUBJECT_U1)))
+            .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void delete_otherUserOwnsRecord_returns404() throws Exception {
+        doThrow(new NoSuchElementException()).when(reminderService).delete(SUBJECT_U2, 1L);
+
+        mockMvc.perform(delete("/reminders/1").with(jwtAs(SUBJECT_U2)))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void delete_authenticated_notFound_returns404() throws Exception {
+        doThrow(new NoSuchElementException()).when(reminderService).delete(SUBJECT_U1, 99L);
+
+        mockMvc.perform(delete("/reminders/99").with(jwtAs(SUBJECT_U1)))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void delete_unauthenticated_returns401() throws Exception {
+        mockMvc.perform(delete("/reminders/1"))
+            .andExpect(status().isUnauthorized());
+    }
+}

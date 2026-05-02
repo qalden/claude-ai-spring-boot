@@ -1,28 +1,40 @@
-package pl.piomin.services.security;
+package pl.piomin.services.api.controller;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+/**
+ * Verifies the prod-profile swagger filter chain explicitly denies access. This closes the
+ * "Swagger UI exposed in production" angle of the C3 fix even when the SpringDoc starter
+ * stays on the classpath.
+ */
 @SpringBootTest(
-    classes = TestApplication.class,
     webEnvironment = SpringBootTest.WebEnvironment.MOCK,
     properties = "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost/jwks"
 )
 @AutoConfigureMockMvc
-class SecurityConfigTest {
+@ActiveProfiles("prod")
+class SwaggerProdProfileTest {
 
     @Autowired
     private MockMvc mockMvc;
 
     @Test
-    void unauthenticatedRequest_returns401() throws Exception {
-        mockMvc.perform(get("/any-path"))
-            .andExpect(status().isUnauthorized());
+    void swaggerUi_prodProfile_returns403() throws Exception {
+        mockMvc.perform(get("/swagger-ui/index.html"))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void apiDocs_prodProfile_returns403() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+            .andExpect(status().isForbidden());
     }
 }

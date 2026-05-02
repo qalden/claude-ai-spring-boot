@@ -4,14 +4,15 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
+import pl.piomin.services.api.dto.PersonRequest;
 import pl.piomin.services.api.entity.Person;
 import pl.piomin.services.api.service.PersonService;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 
 @RestController
 @RequestMapping("/persons")
@@ -25,59 +26,53 @@ public class PersonController {
     }
 
     @GetMapping
-    @Operation(summary = "List all persons")
+    @Operation(summary = "List persons owned by the authenticated user")
     @ApiResponse(responseCode = "200", description = "Success")
-    public List<Person> findAll() {
-        return service.findAll();
+    public List<Person> findAll(JwtAuthenticationToken auth) {
+        return service.findAll(auth.getName());
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Get person by ID")
+    @Operation(summary = "Get person by ID (only if owned by the authenticated user)")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Person found"),
         @ApiResponse(responseCode = "404", description = "Person not found")
     })
-    public ResponseEntity<Person> findById(@PathVariable Long id) {
-        try {
-            return ResponseEntity.ok(service.findById(id));
-        } catch (NoSuchElementException e) {
-            return ResponseEntity.notFound().build();
-        }
+    public Person findById(@PathVariable Long id, JwtAuthenticationToken auth) {
+        return service.findById(auth.getName(), id);
     }
 
     @PostMapping
-    @Operation(summary = "Create a new person")
-    @ApiResponse(responseCode = "201", description = "Person created")
-    public ResponseEntity<Person> create(@RequestBody Person person) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(person));
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Create a new person owned by the authenticated user")
+    @ApiResponses({
+        @ApiResponse(responseCode = "201", description = "Person created"),
+        @ApiResponse(responseCode = "400", description = "Invalid input")
+    })
+    public Person create(@Valid @RequestBody PersonRequest request, JwtAuthenticationToken auth) {
+        return service.create(auth.getName(), request);
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Update an existing person")
+    @Operation(summary = "Update a person owned by the authenticated user")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Person updated"),
+        @ApiResponse(responseCode = "400", description = "Invalid input"),
         @ApiResponse(responseCode = "404", description = "Person not found")
     })
-    public ResponseEntity<Person> update(@PathVariable Long id, @RequestBody Person person) {
-        try {
-            return ResponseEntity.ok(service.update(id, person));
-        } catch (NoSuchElementException e) {
-            return ResponseEntity.notFound().build();
-        }
+    public Person update(@PathVariable Long id, @Valid @RequestBody PersonRequest request,
+                         JwtAuthenticationToken auth) {
+        return service.update(auth.getName(), id, request);
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Delete a person")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Delete a person owned by the authenticated user")
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "Person deleted"),
         @ApiResponse(responseCode = "404", description = "Person not found")
     })
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        try {
-            service.delete(id);
-            return ResponseEntity.noContent().build();
-        } catch (NoSuchElementException e) {
-            return ResponseEntity.notFound().build();
-        }
+    public void delete(@PathVariable Long id, JwtAuthenticationToken auth) {
+        service.delete(auth.getName(), id);
     }
 }

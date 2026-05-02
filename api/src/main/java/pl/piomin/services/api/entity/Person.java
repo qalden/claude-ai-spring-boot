@@ -7,6 +7,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 @Entity
 @EntityListeners(AuditingEntityListener.class)
@@ -15,6 +16,9 @@ public class Person {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(nullable = false, updatable = false)
+    private String ownerSubject;
 
     @Column(nullable = false)
     private String firstName;
@@ -31,10 +35,8 @@ public class Person {
     @Enumerated(EnumType.STRING)
     private Gender gender;
 
-    private String street;
-    private String city;
-    private String country;
-    private String zipCode;
+    @Embedded
+    private Address address;
 
     @CreatedDate
     @Column(updatable = false)
@@ -43,30 +45,72 @@ public class Person {
     @LastModifiedDate
     private LocalDateTime updatedAt;
 
+    /** For JPA. */
+    protected Person() {}
+
+    public Person(String ownerSubject, String firstName, String lastName, String email) {
+        if (ownerSubject == null || ownerSubject.isBlank()) throw new IllegalArgumentException("ownerSubject is required");
+        if (firstName == null || firstName.isBlank()) throw new IllegalArgumentException("firstName is required");
+        if (lastName == null || lastName.isBlank()) throw new IllegalArgumentException("lastName is required");
+        if (email == null || email.isBlank()) throw new IllegalArgumentException("email is required");
+        if (!email.contains("@")) throw new IllegalArgumentException("email must contain @");
+        this.ownerSubject = ownerSubject;
+        this.firstName = firstName;
+        this.lastName = lastName;
+        this.email = email;
+    }
+
+    // ---- Behavior methods ----
+
+    public void updateContactDetails(String phone, LocalDate birthDate, Gender gender) {
+        this.phone = phone;
+        this.birthDate = birthDate;
+        this.gender = gender;
+    }
+
+    public void updateAddress(String street, String city, String country, String zipCode) {
+        this.address = new Address(street, city, country, zipCode);
+    }
+
+    public void changeEmail(String newEmail) {
+        if (newEmail == null || newEmail.isBlank()) throw new IllegalArgumentException("email is required");
+        if (!newEmail.contains("@")) throw new IllegalArgumentException("email must contain @");
+        this.email = newEmail;
+    }
+
+    // ---- Getters (no setters for id / owner / audit fields) ----
+
     public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    public String getOwnerSubject() { return ownerSubject; }
     public String getFirstName() { return firstName; }
-    public void setFirstName(String firstName) { this.firstName = firstName; }
     public String getLastName() { return lastName; }
-    public void setLastName(String lastName) { this.lastName = lastName; }
     public String getEmail() { return email; }
-    public void setEmail(String email) { this.email = email; }
     public String getPhone() { return phone; }
-    public void setPhone(String phone) { this.phone = phone; }
     public LocalDate getBirthDate() { return birthDate; }
-    public void setBirthDate(LocalDate birthDate) { this.birthDate = birthDate; }
     public Gender getGender() { return gender; }
-    public void setGender(Gender gender) { this.gender = gender; }
-    public String getStreet() { return street; }
-    public void setStreet(String street) { this.street = street; }
-    public String getCity() { return city; }
-    public void setCity(String city) { this.city = city; }
-    public String getCountry() { return country; }
-    public void setCountry(String country) { this.country = country; }
-    public String getZipCode() { return zipCode; }
-    public void setZipCode(String zipCode) { this.zipCode = zipCode; }
+    public Address getAddress() { return address; }
+
+    // Flatten address fields for backward-compatible JSON serialisation
+    public String getStreet() { return address != null ? address.getStreet() : null; }
+    public String getCity() { return address != null ? address.getCity() : null; }
+    public String getCountry() { return address != null ? address.getCountry() : null; }
+    public String getZipCode() { return address != null ? address.getZipCode() : null; }
+
     public LocalDateTime getCreatedAt() { return createdAt; }
-    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
-    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+
+    // ---- JPA-safe equals/hashCode ----
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Person other)) return false;
+        if (id == null || other.id == null) return false;
+        return Objects.equals(id, other.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return id != null ? Objects.hash(id) : System.identityHashCode(this);
+    }
 }
