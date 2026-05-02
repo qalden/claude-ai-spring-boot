@@ -9,8 +9,10 @@ import pl.piomin.services.api.dto.ReminderUpdateRequest;
 import pl.piomin.services.api.entity.Person;
 import pl.piomin.services.api.entity.Reminder;
 import pl.piomin.services.api.entity.ReminderStatus;
+import pl.piomin.services.api.entity.Tenant;
 import pl.piomin.services.api.repository.PersonRepository;
 import pl.piomin.services.api.repository.ReminderRepository;
+import pl.piomin.services.api.tenancy.TenantContextHolder;
 
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -29,38 +31,44 @@ public class ReminderService {
     }
 
     public List<Reminder> findAll(String ownerSubject) {
-        return repository.findAllByOwnerSubject(ownerSubject);
+        Tenant tenant = TenantContextHolder.getCurrentOrThrow();
+        return repository.findAllByTenantIdAndOwnerSubject(tenant.getId(), ownerSubject);
     }
 
     public Page<Reminder> findAll(String ownerSubject, Pageable pageable) {
-        return repository.findAllByOwnerSubject(ownerSubject, pageable);
+        Tenant tenant = TenantContextHolder.getCurrentOrThrow();
+        return repository.findAllByTenantIdAndOwnerSubject(tenant.getId(), ownerSubject, pageable);
     }
 
     public Reminder findById(String ownerSubject, Long id) {
-        return repository.findByIdAndOwnerSubject(id, ownerSubject)
+        Tenant tenant = TenantContextHolder.getCurrentOrThrow();
+        return repository.findByIdAndTenantIdAndOwnerSubject(id, tenant.getId(), ownerSubject)
             .orElseThrow(() -> new NoSuchElementException("Reminder not found: " + id));
     }
 
     public List<Reminder> findByPersonId(String ownerSubject, Long personId) {
-        if (!personRepository.existsByIdAndOwnerSubject(personId, ownerSubject)) {
+        Tenant tenant = TenantContextHolder.getCurrentOrThrow();
+        if (!personRepository.existsByIdAndTenantIdAndOwnerSubject(personId, tenant.getId(), ownerSubject)) {
             throw new NoSuchElementException("Person not found: " + personId);
         }
-        return repository.findByPersonIdAndOwnerSubject(personId, ownerSubject);
+        return repository.findByPersonIdAndTenantIdAndOwnerSubject(personId, tenant.getId(), ownerSubject);
     }
 
     public Page<Reminder> findByPersonId(String ownerSubject, Long personId, Pageable pageable) {
-        if (!personRepository.existsByIdAndOwnerSubject(personId, ownerSubject)) {
+        Tenant tenant = TenantContextHolder.getCurrentOrThrow();
+        if (!personRepository.existsByIdAndTenantIdAndOwnerSubject(personId, tenant.getId(), ownerSubject)) {
             throw new NoSuchElementException("Person not found: " + personId);
         }
-        return repository.findByPersonIdAndOwnerSubject(personId, ownerSubject, pageable);
+        return repository.findByPersonIdAndTenantIdAndOwnerSubject(personId, tenant.getId(), ownerSubject, pageable);
     }
 
     @Transactional
     public Reminder create(String ownerSubject, ReminderCreateRequest request) {
-        Person person = personRepository.findByIdAndOwnerSubject(request.personId(), ownerSubject)
+        Tenant tenant = TenantContextHolder.getCurrentOrThrow();
+        Person person = personRepository.findByIdAndTenantIdAndOwnerSubject(request.personId(), tenant.getId(), ownerSubject)
             .orElseThrow(() -> new NoSuchElementException("Person not found: " + request.personId()));
         Reminder reminder = new Reminder(
-            ownerSubject, request.title(), request.description(), request.remindAt(), person);
+            tenant, ownerSubject, request.title(), request.description(), request.remindAt(), person);
         if (request.priority() != null) {
             reminder.changePriority(request.priority());
         }

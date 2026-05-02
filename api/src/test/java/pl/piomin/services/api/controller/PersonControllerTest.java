@@ -1,5 +1,7 @@
 package pl.piomin.services.api.controller;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -16,7 +18,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import pl.piomin.services.api.config.ApiSecurityConfig;
 import pl.piomin.services.api.dto.PersonRequest;
 import pl.piomin.services.api.entity.Person;
+import pl.piomin.services.api.entity.Tenant;
 import pl.piomin.services.api.service.PersonService;
+import pl.piomin.services.api.tenancy.TenantContextHolder;
+import pl.piomin.services.api.tenancy.TenantTestSupport;
 import pl.piomin.services.security.SecurityConfig;
 
 import java.util.List;
@@ -50,12 +55,25 @@ class PersonControllerTest {
     @MockitoBean
     private JwtDecoder jwtDecoder;
 
+    private Tenant tenant;
+
+    @BeforeEach
+    void setUpTenant() {
+        tenant = TenantTestSupport.transientTenantWithId(1L);
+        TenantContextHolder.setCurrent(tenant);
+    }
+
+    @AfterEach
+    void clearTenant() {
+        TenantContextHolder.clear();
+    }
+
     private static org.springframework.test.web.servlet.request.RequestPostProcessor jwtAs(String subject) {
         return jwt().jwt(j -> j.subject(subject));
     }
 
     private Person person(String subject, String email) {
-        return new Person(subject, "John", "Doe", email);
+        return new Person(tenant, subject, "John", "Doe", email);
     }
 
     @Test

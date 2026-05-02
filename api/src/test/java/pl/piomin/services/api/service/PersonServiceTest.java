@@ -1,13 +1,22 @@
 package pl.piomin.services.api.service;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import pl.piomin.services.api.dto.PersonRequest;
 import pl.piomin.services.api.entity.Person;
+import pl.piomin.services.api.entity.Tenant;
 import pl.piomin.services.api.repository.PersonRepository;
+import pl.piomin.services.api.tenancy.TenantContextHolder;
+import pl.piomin.services.api.tenancy.TenantTestSupport;
 
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -23,6 +32,7 @@ class PersonServiceTest {
 
     private static final String OWNER = "u1";
     private static final String OTHER_OWNER = "u2";
+    private static final long TENANT_ID = 1L;
 
     @Mock
     private PersonRepository repository;
@@ -30,36 +40,74 @@ class PersonServiceTest {
     @InjectMocks
     private PersonService service;
 
+    private Tenant tenant;
+
+    @BeforeEach
+    void setUpTenant() {
+        tenant = TenantTestSupport.transientTenantWithId(TENANT_ID);
+        TenantContextHolder.setCurrent(tenant);
+    }
+
+    @AfterEach
+    void clearTenant() {
+        TenantContextHolder.clear();
+    }
+
     private PersonRequest sampleRequest(String email) {
         return new PersonRequest("Jane", "Smith", email, null, null, null, null, null, null, null);
     }
 
     @Test
     void findAll_returnsOnlyOwnersPersons() {
-        when(repository.findAllByOwnerSubject(OWNER)).thenReturn(List.of(
-            new Person(OWNER, "A", "B", "a@b.com"),
-            new Person(OWNER, "C", "D", "c@d.com")));
+        when(repository.findAllByTenantIdAndOwnerSubject(TENANT_ID, OWNER)).thenReturn(List.of(
+            new Person(tenant, OWNER, "A", "B", "a@b.com"),
+            new Person(tenant, OWNER, "C", "D", "c@d.com")));
         assertThat(service.findAll(OWNER)).hasSize(2);
     }
 
     @Test
+    void findAll_pageable_returnsScopedPage() {
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<Person> mockPage = new PageImpl<>(
+            List.of(new Person(tenant, OWNER, "A", "B", "a@b.com")), pageable, 1);
+        when(repository.findAllByTenantIdAndOwnerSubject(TENANT_ID, OWNER, pageable)).thenReturn(mockPage);
+
+        Page<Person> result = service.findAll(OWNER, pageable);
+
+        assertThat(result.getTotalElements()).isEqualTo(1);
+        assertThat(result.getContent()).hasSize(1);
+    }
+
+    @Test
+    void findAll_pageable_beyondBounds_returnsEmptyPage() {
+        Pageable pageable = PageRequest.of(99, 10);
+        Page<Person> emptyPage = new PageImpl<>(List.of(), pageable, 0);
+        when(repository.findAllByTenantIdAndOwnerSubject(TENANT_ID, OWNER, pageable)).thenReturn(emptyPage);
+
+        Page<Person> result = service.findAll(OWNER, pageable);
+
+        assertThat(result.getContent()).isEmpty();
+        assertThat(result.getTotalElements()).isZero();
+    }
+
+    @Test
     void findById_correctOwner_returnsPerson() {
-        Person p = new Person(OWNER, "John", "Doe", "john1@example.com");
-        when(repository.findByIdAndOwnerSubject(1L, OWNER)).thenReturn(Optional.of(p));
+        Person p = new Person(tenant, OWNER, "John", "Doe", "john1@example.com");
+        when(repository.findByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OWNER)).thenReturn(Optional.of(p));
 
         assertThat(service.findById(OWNER, 1L)).isSameAs(p);
     }
 
     @Test
     void findById_wrongOwner_throwsNoSuchElementException() {
-        when(repository.findByIdAndOwnerSubject(1L, OTHER_OWNER)).thenReturn(Optional.empty());
+        when(repository.findByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OTHER_OWNER)).thenReturn(Optional.empty());
 
         assertThrows(NoSuchElementException.class, () -> service.findById(OTHER_OWNER, 1L));
     }
 
     @Test
     void findById_nonExistentId_throwsNoSuchElementException() {
-        when(repository.findByIdAndOwnerSubject(99L, OWNER)).thenReturn(Optional.empty());
+        when(repository.findByIdAndTenantIdAndOwnerSubject(99L, TENANT_ID, OWNER)).thenReturn(Optional.empty());
 
         assertThrows(NoSuchElementException.class, () -> service.findById(OWNER, 99L));
     }
@@ -88,8 +136,8 @@ class PersonServiceTest {
 
     @Test
     void update_correctOwner_updatesEmailAndReturnsExistingEntity() {
-        Person existing = new Person(OWNER, "John", "Doe", "old@example.com");
-        when(repository.findByIdAndOwnerSubject(1L, OWNER)).thenReturn(Optional.of(existing));
+        Person existing = new Person(tenant, OWNER, "John", "Doe", "old@example.com");
+        when(repository.findByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OWNER)).thenReturn(Optional.of(existing));
         when(repository.save(any(Person.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Person result = service.update(OWNER, 1L, sampleRequest("new@example.com"));
@@ -100,7 +148,7 @@ class PersonServiceTest {
 
     @Test
     void update_wrongOwner_throwsNoSuchElementException() {
-        when(repository.findByIdAndOwnerSubject(1L, OTHER_OWNER)).thenReturn(Optional.empty());
+        when(repository.findByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OTHER_OWNER)).thenReturn(Optional.empty());
 
         assertThrows(NoSuchElementException.class,
             () -> service.update(OTHER_OWNER, 1L, sampleRequest("hijack@example.com")));
@@ -109,7 +157,7 @@ class PersonServiceTest {
 
     @Test
     void update_nonExistentId_throwsNoSuchElementException() {
-        when(repository.findByIdAndOwnerSubject(99L, OWNER)).thenReturn(Optional.empty());
+        when(repository.findByIdAndTenantIdAndOwnerSubject(99L, TENANT_ID, OWNER)).thenReturn(Optional.empty());
 
         assertThrows(NoSuchElementException.class,
             () -> service.update(OWNER, 99L, sampleRequest("new@example.com")));
@@ -117,8 +165,8 @@ class PersonServiceTest {
 
     @Test
     void delete_correctOwner_callsDeleteById() {
-        Person p = new Person(OWNER, "A", "B", "a@b.com");
-        when(repository.findByIdAndOwnerSubject(1L, OWNER)).thenReturn(Optional.of(p));
+        Person p = new Person(tenant, OWNER, "A", "B", "a@b.com");
+        when(repository.findByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OWNER)).thenReturn(Optional.of(p));
 
         service.delete(OWNER, 1L);
 
@@ -127,7 +175,7 @@ class PersonServiceTest {
 
     @Test
     void delete_wrongOwner_throwsAndDoesNotDelete() {
-        when(repository.findByIdAndOwnerSubject(1L, OTHER_OWNER)).thenReturn(Optional.empty());
+        when(repository.findByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OTHER_OWNER)).thenReturn(Optional.empty());
 
         assertThrows(NoSuchElementException.class, () -> service.delete(OTHER_OWNER, 1L));
         verify(repository, never()).deleteById(any());
@@ -135,7 +183,7 @@ class PersonServiceTest {
 
     @Test
     void delete_nonExistentId_throwsNoSuchElementException() {
-        when(repository.findByIdAndOwnerSubject(99L, OWNER)).thenReturn(Optional.empty());
+        when(repository.findByIdAndTenantIdAndOwnerSubject(99L, TENANT_ID, OWNER)).thenReturn(Optional.empty());
 
         assertThrows(NoSuchElementException.class, () -> service.delete(OWNER, 99L));
     }

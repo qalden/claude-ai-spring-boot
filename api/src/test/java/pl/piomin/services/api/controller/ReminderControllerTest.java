@@ -1,5 +1,7 @@
 package pl.piomin.services.api.controller;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -18,7 +20,10 @@ import pl.piomin.services.api.dto.ReminderCreateRequest;
 import pl.piomin.services.api.dto.ReminderUpdateRequest;
 import pl.piomin.services.api.entity.Person;
 import pl.piomin.services.api.entity.Reminder;
+import pl.piomin.services.api.entity.Tenant;
 import pl.piomin.services.api.service.ReminderService;
+import pl.piomin.services.api.tenancy.TenantContextHolder;
+import pl.piomin.services.api.tenancy.TenantTestSupport;
 import pl.piomin.services.security.SecurityConfig;
 
 import java.time.LocalDateTime;
@@ -51,13 +56,26 @@ class ReminderControllerTest {
     @MockitoBean
     private JwtDecoder jwtDecoder;
 
+    private Tenant tenant;
+
+    @BeforeEach
+    void setUpTenant() {
+        tenant = TenantTestSupport.transientTenantWithId(1L);
+        TenantContextHolder.setCurrent(tenant);
+    }
+
+    @AfterEach
+    void clearTenant() {
+        TenantContextHolder.clear();
+    }
+
     private static org.springframework.test.web.servlet.request.RequestPostProcessor jwtAs(String subject) {
         return jwt().jwt(j -> j.subject(subject));
     }
 
     private Reminder sampleReminder(String owner) {
-        Person p = new Person(owner, "John", "Doe", "owner@example.com");
-        return new Reminder(owner, "Buy milk", LocalDateTime.of(2030, 1, 1, 9, 0), p);
+        Person p = new Person(tenant, owner, "John", "Doe", "owner@example.com");
+        return new Reminder(tenant, owner, "Buy milk", LocalDateTime.of(2030, 1, 1, 9, 0), p);
     }
 
     private String createBody() {

@@ -6,7 +6,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.piomin.services.api.dto.PersonRequest;
 import pl.piomin.services.api.entity.Person;
+import pl.piomin.services.api.entity.Tenant;
 import pl.piomin.services.api.repository.PersonRepository;
+import pl.piomin.services.api.tenancy.TenantContextHolder;
 
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -22,21 +24,25 @@ public class PersonService {
     }
 
     public List<Person> findAll(String ownerSubject) {
-        return repository.findAllByOwnerSubject(ownerSubject);
+        Tenant tenant = TenantContextHolder.getCurrentOrThrow();
+        return repository.findAllByTenantIdAndOwnerSubject(tenant.getId(), ownerSubject);
     }
 
     public Page<Person> findAll(String ownerSubject, Pageable pageable) {
-        return repository.findAllByOwnerSubject(ownerSubject, pageable);
+        Tenant tenant = TenantContextHolder.getCurrentOrThrow();
+        return repository.findAllByTenantIdAndOwnerSubject(tenant.getId(), ownerSubject, pageable);
     }
 
     public Person findById(String ownerSubject, Long id) {
-        return repository.findByIdAndOwnerSubject(id, ownerSubject)
+        Tenant tenant = TenantContextHolder.getCurrentOrThrow();
+        return repository.findByIdAndTenantIdAndOwnerSubject(id, tenant.getId(), ownerSubject)
             .orElseThrow(() -> new NoSuchElementException("Person not found: " + id));
     }
 
     @Transactional
     public Person create(String ownerSubject, PersonRequest request) {
-        Person person = new Person(ownerSubject, request.firstName(), request.lastName(), request.email());
+        Tenant tenant = TenantContextHolder.getCurrentOrThrow();
+        Person person = new Person(tenant, ownerSubject, request.firstName(), request.lastName(), request.email());
         person.updateContactDetails(request.phone(), request.birthDate(), request.gender());
         if (request.hasAddress()) {
             person.updateAddress(request.street(), request.city(), request.country(), request.zipCode());

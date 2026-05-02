@@ -26,9 +26,9 @@ public class OpenApiConfig {
     public OpenAPI openAPI() {
         return new OpenAPI()
             .info(new Info()
-                .title("Person API")
+                .title("Person & Reminder API")
                 .version(buildProperties.getVersion())
-                .description("REST API for managing persons"))
+                .description("REST API for managing persons and their reminders"))
             .addSecurityItem(new SecurityRequirement().addList("Bearer Authentication"))
             .components(new Components()
                 .addSecuritySchemes("Bearer Authentication", new SecurityScheme()

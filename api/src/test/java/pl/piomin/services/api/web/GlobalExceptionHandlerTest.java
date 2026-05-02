@@ -1,5 +1,7 @@
 package pl.piomin.services.api.web;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -13,6 +15,8 @@ import pl.piomin.services.api.config.ApiSecurityConfig;
 import pl.piomin.services.api.controller.PersonController;
 import pl.piomin.services.api.dto.PersonRequest;
 import pl.piomin.services.api.service.PersonService;
+import pl.piomin.services.api.tenancy.TenantContextHolder;
+import pl.piomin.services.api.tenancy.TenantTestSupport;
 import pl.piomin.services.security.SecurityConfig;
 
 import java.util.NoSuchElementException;
@@ -40,6 +44,16 @@ class GlobalExceptionHandlerTest {
 
     @MockitoBean
     private JwtDecoder jwtDecoder;
+
+    @BeforeEach
+    void setUpTenant() {
+        TenantContextHolder.setCurrent(TenantTestSupport.transientTenantWithId(1L));
+    }
+
+    @AfterEach
+    void clearTenant() {
+        TenantContextHolder.clear();
+    }
 
     @Test
     void validationError_returns400_withProblemDetailBody() throws Exception {

@@ -10,11 +10,11 @@ import java.util.Optional;
 
 public interface PersonRepository extends JpaRepository<Person, Long> {
 
-    List<Person> findAllByOwnerSubject(String ownerSubject);
+    List<Person> findAllByTenantIdAndOwnerSubject(Long tenantId, String ownerSubject);
 
-    Page<Person> findAllByOwnerSubject(String ownerSubject, Pageable pageable);
+    Page<Person> findAllByTenantIdAndOwnerSubject(Long tenantId, String ownerSubject, Pageable pageable);
 
-    Optional<Person> findByIdAndOwnerSubject(Long id, String ownerSubject);
+    Optional<Person> findByIdAndTenantIdAndOwnerSubject(Long id, Long tenantId, String ownerSubject);
 
-    boolean existsByIdAndOwnerSubject(Long id, String ownerSubject);
+    boolean existsByIdAndTenantIdAndOwnerSubject(Long id, Long tenantId, String ownerSubject);
 }

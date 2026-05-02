@@ -16,6 +16,10 @@ public class Reminder {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "tenant_id", nullable = false, updatable = false)
+    private Tenant tenant;
+
     @Column(nullable = false, updatable = false)
     private String ownerSubject;
 
@@ -50,11 +54,13 @@ public class Reminder {
     /** For JPA. */
     protected Reminder() {}
 
-    public Reminder(String ownerSubject, String title, String description, LocalDateTime remindAt, Person person) {
+    public Reminder(Tenant tenant, String ownerSubject, String title, String description, LocalDateTime remindAt, Person person) {
+        if (tenant == null) throw new IllegalArgumentException("tenant is required");
         if (ownerSubject == null || ownerSubject.isBlank()) throw new IllegalArgumentException("ownerSubject is required");
         if (title == null || title.isBlank()) throw new IllegalArgumentException("title is required");
         if (remindAt == null) throw new IllegalArgumentException("remindAt is required");
         if (person == null) throw new IllegalArgumentException("person is required");
+        this.tenant = tenant;
         this.ownerSubject = ownerSubject;
         this.title = title;
         this.description = description;
@@ -63,8 +69,8 @@ public class Reminder {
     }
 
     /** Convenience constructor — defaults description to null. */
-    public Reminder(String ownerSubject, String title, LocalDateTime remindAt, Person person) {
-        this(ownerSubject, title, null, remindAt, person);
+    public Reminder(Tenant tenant, String ownerSubject, String title, LocalDateTime remindAt, Person person) {
+        this(tenant, ownerSubject, title, null, remindAt, person);
     }
 
     // ---- Behavior methods ----
@@ -105,9 +111,10 @@ public class Reminder {
         this.status = ReminderStatus.CANCELLED;
     }
 
-    // ---- Getters (no setters for id / owner / audit fields) ----
+    // ---- Getters (no setters for id / owner / tenant / audit fields) ----
 
     public Long getId() { return id; }
+    public Tenant getTenant() { return tenant; }
     public String getOwnerSubject() { return ownerSubject; }
     public String getTitle() { return title; }
     public String getDescription() { return description; }

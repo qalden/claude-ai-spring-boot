@@ -3,6 +3,10 @@ spring:
     name: person-api
   profiles:
     active: dev
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    validate-on-migrate: true
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/persons}
     username: ${DB_USERNAME:postgres}

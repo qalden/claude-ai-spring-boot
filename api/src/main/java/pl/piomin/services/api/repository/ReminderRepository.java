@@ -12,17 +12,17 @@ import java.util.Optional;
 public interface ReminderRepository extends JpaRepository<Reminder, Long> {
 
     @EntityGraph(attributePaths = "person")
-    List<Reminder> findAllByOwnerSubject(String ownerSubject);
+    List<Reminder> findAllByTenantIdAndOwnerSubject(Long tenantId, String ownerSubject);
 
     @EntityGraph(attributePaths = "person")
-    Page<Reminder> findAllByOwnerSubject(String ownerSubject, Pageable pageable);
+    Page<Reminder> findAllByTenantIdAndOwnerSubject(Long tenantId, String ownerSubject, Pageable pageable);
 
     @EntityGraph(attributePaths = "person")
-    Optional<Reminder> findByIdAndOwnerSubject(Long id, String ownerSubject);
+    Optional<Reminder> findByIdAndTenantIdAndOwnerSubject(Long id, Long tenantId, String ownerSubject);
 
     @EntityGraph(attributePaths = "person")
-    List<Reminder> findByPersonIdAndOwnerSubject(Long personId, String ownerSubject);
+    List<Reminder> findByPersonIdAndTenantIdAndOwnerSubject(Long personId, Long tenantId, String ownerSubject);
 
     @EntityGraph(attributePaths = "person")
-    Page<Reminder> findByPersonIdAndOwnerSubject(Long personId, String ownerSubject, Pageable pageable);
+    Page<Reminder> findByPersonIdAndTenantIdAndOwnerSubject(Long personId, Long tenantId, String ownerSubject, Pageable pageable);
 }

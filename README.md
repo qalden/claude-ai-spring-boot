@@ -2,7 +2,25 @@
 
 A multi-module Spring Boot 3.4.4 REST API exposing CRUD operations on `Person` and `Reminder` resources, secured with JWT/OAuth2 via Keycloak, backed by PostgreSQL, and deployable locally on Kubernetes using Skaffold.
 
-**Version:** 1.0.7
+**Version:** 1.0.8
+
+### v1.0.8 — Flyway migrations and multi-tenant data model
+
+- **Flyway is the schema-of-record in prod.** `spring.flyway.enabled: true` by default (V1–V4
+  migrations applied on startup). `application-dev.yml` keeps Hibernate `create-drop` for fast
+  local iteration. Tests continue to use H2 + `create-drop` with Flyway disabled.
+- **Multi-tenant data model introduced.** A new `tenant` table is seeded with a `default` tenant.
+  All existing `Person` and `Reminder` rows are scoped to this default tenant (`tenant_id` column,
+  backfilled on migration). No client-visible API changes in this release.
+- **Per-tenant per-owner email uniqueness.** `Person.email` uniqueness changed from global
+  `UNIQUE(email)` to `UNIQUE(tenant_id, owner_subject, email)`. Two persons under different
+  tenants may share an email address.
+- **TenantContextHolder.** ThreadLocal-backed holder (modelled on `SecurityContextHolder`) sets
+  the active tenant for every request via a `OncePerRequestFilter`. Disabled in dev/test profiles.
+- **Testcontainers integration test.** `FlywayMigrationIntegrationTest` runs V1–V4 migrations
+  against a real Postgres container and asserts the default tenant row and composite indexes exist.
+- **Roadmap:** Phase 2 (v1.0.9) will introduce per-tenant auth resolution and API keys.
+  Phases 3–6 add generic `Subject` abstraction, delivery channels, and ops hardening.
 
 ### v1.0.7 — Pagination, DDL safety, and actuator hardening
 
@@ -147,7 +165,7 @@ authenticated user (JWT `sub`); a record owned by another user appears as **404*
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/persons` | List the caller's persons |
+| GET | `/persons` | List the caller's persons — returns `PageResponse<Person>` (paginated) |
 | GET | `/persons/{id}` | Get caller's person by ID (404 if not owned or not found) |
 | POST | `/persons` | Create person (201) — owner derived from JWT `sub` |
 | PUT | `/persons/{id}` | Update caller's person (404 if not owned or not found) |
@@ -157,12 +175,63 @@ authenticated user (JWT `sub`); a record owned by another user appears as **404*
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/reminders` | List the caller's reminders |
-| GET | `/reminders?personId={id}` | List caller's reminders for one person (404 if person not owned/missing) |
+| GET | `/reminders` | List the caller's reminders — returns `PageResponse<Reminder>` (paginated) |
+| GET | `/reminders?personId={id}` | List caller's reminders for one person — paginated (404 if person not owned/missing) |
 | GET | `/reminders/{id}` | Get caller's reminder by ID (404 if not owned or not found) |
 | POST | `/reminders` | Create reminder (201, 400 invalid, 404 if `personId` not owned by caller) |
 | PUT | `/reminders/{id}` | Update caller's reminder (404 if not owned or not found) |
 | DELETE | `/reminders/{id}` | Delete caller's reminder (204, 404 if not owned or not found) |
+
+### Pagination parameters (list endpoints)
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `page` | 0 | Zero-based page number |
+| `size` | 20 | Items per page (max 100; larger values are capped silently) |
+| `sort` | unsorted | Field and direction, e.g. `sort=email,asc` |
+
+Response envelope:
+```json
+{
+  "content": [ ... ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 42,
+  "totalPages": 3
+}
+```
+
+Example `POST /persons` body:
+```json
+{
+  "firstName": "Jane",
+  "lastName": "Doe",
+  "email": "jane@example.com",
+  "phone": "+1234567890",
+  "birthDate": "1990-01-15",
+  "gender": "FEMALE",
+  "street": "123 Main St",
+  "city": "Springfield",
+  "country": "US",
+  "zipCode": "12345"
+}
+```
+
+Example `POST /reminders` body:
+```json
+{
+  "title": "Buy milk",
+  "description": "2% organic",
+  "remindAt": "2999-05-01T09:00:00",
+  "priority": "MEDIUM",
+  "personId": 1
+}
+```
+
+`status` is server-controlled — new reminders always start `PENDING`. Use
+`PUT /reminders/{id}` with `"status": "COMPLETED"` (or `"CANCELLED"`) to transition; the
+underlying entity rejects illegal transitions with **409 Conflict**. The `personId` of an
+existing reminder cannot be changed via update.
 
 ### Error responses
 

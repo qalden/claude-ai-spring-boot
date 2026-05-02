@@ -11,11 +11,19 @@ import java.util.Objects;
 
 @Entity
 @EntityListeners(AuditingEntityListener.class)
+@Table(uniqueConstraints = @UniqueConstraint(
+    name = "uk_person_tenant_owner_email",
+    columnNames = {"tenant_id", "owner_subject", "email"}
+))
 public class Person {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "tenant_id", nullable = false, updatable = false)
+    private Tenant tenant;
 
     @Column(nullable = false, updatable = false)
     private String ownerSubject;
@@ -26,7 +34,7 @@ public class Person {
     @Column(nullable = false)
     private String lastName;
 
-    @Column(unique = true, nullable = false)
+    @Column(nullable = false)
     private String email;
 
     private String phone;
@@ -48,12 +56,14 @@ public class Person {
     /** For JPA. */
     protected Person() {}
 
-    public Person(String ownerSubject, String firstName, String lastName, String email) {
+    public Person(Tenant tenant, String ownerSubject, String firstName, String lastName, String email) {
+        if (tenant == null) throw new IllegalArgumentException("tenant is required");
         if (ownerSubject == null || ownerSubject.isBlank()) throw new IllegalArgumentException("ownerSubject is required");
         if (firstName == null || firstName.isBlank()) throw new IllegalArgumentException("firstName is required");
         if (lastName == null || lastName.isBlank()) throw new IllegalArgumentException("lastName is required");
         if (email == null || email.isBlank()) throw new IllegalArgumentException("email is required");
         if (!email.contains("@")) throw new IllegalArgumentException("email must contain @");
+        this.tenant = tenant;
         this.ownerSubject = ownerSubject;
         this.firstName = firstName;
         this.lastName = lastName;
@@ -78,9 +88,10 @@ public class Person {
         this.email = newEmail;
     }
 
-    // ---- Getters (no setters for id / owner / audit fields) ----
+    // ---- Getters (no setters for id / owner / tenant / audit fields) ----
 
     public Long getId() { return id; }
+    public Tenant getTenant() { return tenant; }
     public String getOwnerSubject() { return ownerSubject; }
     public String getFirstName() { return firstName; }
     public String getLastName() { return lastName; }
