@@ -30,7 +30,9 @@ import static org.assertj.core.api.Assertions.assertThat;
     webEnvironment = SpringBootTest.WebEnvironment.NONE,
     properties = {
         "spring.flyway.enabled=true",
-        "spring.jpa.hibernate.ddl-auto=none",
+        // validate (not none) so Hibernate cross-checks every entity column against the
+        // Flyway-built schema. If V1-V4 ever drift from the @Entity mappings, this test fails.
+        "spring.jpa.hibernate.ddl-auto=validate",
         "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost/jwks"
     }
 )

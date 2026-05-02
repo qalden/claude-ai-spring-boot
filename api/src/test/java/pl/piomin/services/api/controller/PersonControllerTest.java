@@ -126,6 +126,18 @@ class PersonControllerTest {
     }
 
     @Test
+    void findById_response_doesNotExposeTenant() throws Exception {
+        // The tenant field is an internal scoping concern; v1.0.8/v1.0.9 promise no client-visible
+        // API changes from multi-tenancy. If this assertion fails, @JsonIgnore on Person.getTenant
+        // was lost or removed.
+        when(personService.findById(SUBJECT_U1, 1L)).thenReturn(person(SUBJECT_U1, "john@example.com"));
+
+        mockMvc.perform(get("/persons/1").with(jwtAs(SUBJECT_U1)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.tenant").doesNotExist());
+    }
+
+    @Test
     void findById_authenticated_notFound_returns404() throws Exception {
         when(personService.findById(eq(SUBJECT_U1), eq(99L))).thenThrow(new NoSuchElementException());
 

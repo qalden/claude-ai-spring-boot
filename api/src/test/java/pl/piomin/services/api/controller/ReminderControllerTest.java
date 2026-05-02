@@ -136,6 +136,18 @@ class ReminderControllerTest {
     }
 
     @Test
+    void findById_response_doesNotExposeTenantOnEitherEntity() throws Exception {
+        // Reminder JSON nests Person; both must hide their tenant. If this fails, @JsonIgnore
+        // on Person.getTenant or Reminder.getTenant was lost.
+        when(reminderService.findById(SUBJECT_U1, 1L)).thenReturn(sampleReminder(SUBJECT_U1));
+
+        mockMvc.perform(get("/reminders/1").with(jwtAs(SUBJECT_U1)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.tenant").doesNotExist())
+            .andExpect(jsonPath("$.person.tenant").doesNotExist());
+    }
+
+    @Test
     void findById_authenticated_notFound_returns404() throws Exception {
         when(reminderService.findById(SUBJECT_U1, 99L)).thenThrow(new NoSuchElementException());
 

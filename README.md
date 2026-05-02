@@ -2,7 +2,28 @@
 
 A multi-module Spring Boot 3.4.4 REST API exposing CRUD operations on `Person` and `Reminder` resources, secured with JWT/OAuth2 via Keycloak, backed by PostgreSQL, and deployable locally on Kubernetes using Skaffold.
 
-**Version:** 1.0.8
+**Version:** 1.0.9
+
+### v1.0.9 — Flyway upgrade safety and tenant JSON suppression (review fixes for v1.0.8)
+
+Three small, additive fixes applied after a code review of v1.0.8. No new behavior.
+
+- **Flyway upgrade path from v1.0.7 (C1).** `application.yml` now sets
+  `spring.flyway.baseline-on-migrate: true` with `baseline-version: 1`. On a fresh database,
+  V1–V4 still run from scratch. On an existing v1.0.7 database (which has `person`/`reminder`
+  tables but no `flyway_schema_history`), Flyway baselines at V1 — V1 is skipped and V2–V4
+  apply on top. v1.0.8 would have failed to boot against any populated v1.0.7 schema.
+- **Schema/entity drift detection in tests (C2).** `FlywayMigrationIntegrationTest` now sets
+  `spring.jpa.hibernate.ddl-auto=validate` (was `none`). After Flyway builds the schema,
+  Hibernate cross-checks every `@Entity` column against it. Any future drift between the
+  migrations and entity mappings now fails CI instead of slipping into production.
+- **`tenant` field hidden from API responses (M6).** `Person.getTenant()` and
+  `Reminder.getTenant()` carry `@JsonIgnore`. Without this, every `GET /persons/*` and
+  `GET /reminders/*` response would include a `"tenant": {...}` block — contradicting the
+  v1.0.8 promise of no client-visible API changes. Two new controller tests
+  (`findById_response_doesNotExposeTenant*`) lock the wire format in place.
+
+No DB migration in this release. No POM dependency changes.
 
 ### v1.0.8 — Flyway migrations and multi-tenant data model
 
