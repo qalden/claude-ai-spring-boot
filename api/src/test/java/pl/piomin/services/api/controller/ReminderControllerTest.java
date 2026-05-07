@@ -23,23 +23,25 @@ import pl.piomin.services.api.entity.Reminder;
 import pl.piomin.services.api.entity.Tenant;
 import pl.piomin.services.api.service.ReminderService;
 import pl.piomin.services.api.tenancy.TenantContextHolder;
+import pl.piomin.services.api.tenancy.TenantSlugCache;
 import pl.piomin.services.api.tenancy.TenantTestSupport;
+import pl.piomin.services.security.ApiKeyAuthenticator;
 import pl.piomin.services.security.SecurityConfig;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(ReminderController.class)
+@WebMvcTest(controllers = ReminderController.class)
 @Import({ApiSecurityConfig.class, SecurityConfig.class})
 @TestPropertySource(properties = "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost/jwks")
 class ReminderControllerTest {
@@ -56,12 +58,18 @@ class ReminderControllerTest {
     @MockitoBean
     private JwtDecoder jwtDecoder;
 
+    @MockitoBean
+    private TenantSlugCache tenantSlugCache;
+
+    @MockitoBean
+    private ApiKeyAuthenticator apiKeyAuthenticator;
+
     private Tenant tenant;
 
     @BeforeEach
     void setUpTenant() {
         tenant = TenantTestSupport.transientTenantWithId(1L);
-        TenantContextHolder.setCurrent(tenant);
+        when(tenantSlugCache.get("default")).thenReturn(Optional.of(tenant));
     }
 
     @AfterEach
@@ -70,7 +78,7 @@ class ReminderControllerTest {
     }
 
     private static org.springframework.test.web.servlet.request.RequestPostProcessor jwtAs(String subject) {
-        return jwt().jwt(j -> j.subject(subject));
+        return TenantTestSupport.mintJwtPostProcessor(subject, "default");
     }
 
     private Reminder sampleReminder(String owner) {
@@ -133,6 +141,18 @@ class ReminderControllerTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.title").value("Buy milk"))
             .andExpect(jsonPath("$.person.email").value("owner@example.com"));
+    }
+
+    @Test
+    void findById_response_doesNotExposeTenantOnEitherEntity() throws Exception {
+        // Reminder JSON nests Person; both must hide their tenant. If this fails, @JsonIgnore
+        // on Person.getTenant or Reminder.getTenant was lost.
+        when(reminderService.findById(SUBJECT_U1, 1L)).thenReturn(sampleReminder(SUBJECT_U1));
+
+        mockMvc.perform(get("/reminders/1").with(jwtAs(SUBJECT_U1)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.tenant").doesNotExist())
+            .andExpect(jsonPath("$.person.tenant").doesNotExist());
     }
 
     @Test

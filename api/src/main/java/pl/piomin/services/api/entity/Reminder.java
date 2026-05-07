@@ -1,5 +1,6 @@
 package pl.piomin.services.api.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
@@ -114,7 +115,7 @@ public class Reminder {
     // ---- Getters (no setters for id / owner / tenant / audit fields) ----
 
     public Long getId() { return id; }
-    public Tenant getTenant() { return tenant; }
+    @JsonIgnore public Tenant getTenant() { return tenant; }
     public String getOwnerSubject() { return ownerSubject; }
     public String getTitle() { return title; }
     public String getDescription() { return description; }

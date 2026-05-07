@@ -1,6 +1,9 @@
 package pl.piomin.services.api.tenancy;
 
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import pl.piomin.services.api.entity.Tenant;
 
 import java.lang.reflect.Field;
@@ -41,5 +44,20 @@ public final class TenantTestSupport {
         Tenant tenant = new Tenant("default", "Default Tenant");
         entityManager.persistAndFlush(tenant);
         return tenant;
+    }
+
+    /**
+     * Returns a MockMvc RequestPostProcessor that stubs a JwtAuthenticationToken with
+     * the given subject and tenant slug. Use in {@code @WebMvcTest} and
+     * {@code @SpringBootTest(webEnvironment=MOCK)} tests.
+     *
+     * Example:
+     *   mockMvc.perform(get("/persons").with(mintJwtPostProcessor("alice", "default")))
+     */
+    public static RequestPostProcessor mintJwtPostProcessor(String sub, String tenantSlug) {
+        return SecurityMockMvcRequestPostProcessors
+            .jwt()
+            .jwt(j -> j.subject(sub).claim("tenant", tenantSlug))
+            .authorities(new SimpleGrantedAuthority("ROLE_user"));
     }
 }

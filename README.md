@@ -2,7 +2,69 @@
 
 A multi-module Spring Boot 3.4.4 REST API exposing CRUD operations on `Person` and `Reminder` resources, secured with JWT/OAuth2 via Keycloak, backed by PostgreSQL, and deployable locally on Kubernetes using Skaffold.
 
-**Version:** 1.0.8
+**Version:** 1.0.10
+
+### v1.0.10 — Per-tenant auth resolution and API keys (Phase 2)
+
+The active tenant is now driven by request authentication, and a second authentication scheme
+(`Authorization: ApiKey`) is supported alongside Bearer JWTs. No breaking API changes — every
+existing client continues to land on the `default` tenant.
+
+- **Tenant resolution from the JWT.** A new `TenantResolutionFilter` (wired into the API
+  filter chain after `BearerTokenAuthenticationFilter`) reads the `tenant` claim from the
+  authenticated JWT, looks the slug up via a Caffeine-backed `TenantSlugCache` (60 s TTL,
+  1024 entries), verifies the tenant is `ACTIVE`, and pushes it onto `TenantContextHolder`
+  for the duration of the request. Unknown slug, suspended tenant, or missing claim → **401
+  application/problem+json** with `WWW-Authenticate: Bearer realm="person-api", ApiKey`.
+  JWTs without a `tenant` claim no longer silently default — issue tokens with the claim set
+  (e.g., `tenant: "default"` for the seeded tenant).
+- **API key authentication.** `ApiKeyAuthenticationFilter` runs before
+  `BearerTokenAuthenticationFilter` and accepts `Authorization: ApiKey pak_<keyId>_<secret>`.
+  On success it populates the `SecurityContext` with the key's owner subject and tenant, so
+  every downstream controller (`PersonController`, `ReminderController`, `ApiKeyController`)
+  works identically under both schemes. Secrets are stored as SHA-256 digests and compared in
+  constant time; revocation is non-destructive (`revoked_at` timestamp) and revoked keys
+  return **401**.
+- **`/api-keys` management endpoint.** New CRUD surface (Bearer JWT only) for issuing and
+  listing keys scoped to the caller's tenant + subject:
+  - `POST /api-keys` (201) — body `{ "label": "ci-bot" }`. Response includes the
+    `plaintext` token **once** and never again. Persist it on the client side immediately.
+  - `GET /api-keys` — paginated `PageResponse<ApiKeyResponse>`; never includes plaintext or
+    secret hash.
+  - `DELETE /api-keys/{id}` (204) — soft-revokes; another caller's key surfaces as **404**
+    (IDOR closure), and a re-revoke also returns **404**.
+- **Database.** Flyway V5 introduces `api_key (id, key_id UNIQUE, secret_hash, tenant_id FK,
+  owner_subject, label, created_at, revoked_at)` with index `(tenant_id, owner_subject)`.
+  V1–V4 still apply on a fresh DB; an existing v1.0.9 DB picks up V5 only.
+- **Controller contract.** `PersonController` parameter type broadened from
+  `JwtAuthenticationToken` to `Authentication` so Spring MVC binds the auth parameter under
+  both schemes. `ApiKeyController` already used the broader contract.
+- **Tests.** Two Layer-3 Testcontainers integration tests added against a real Postgres +
+  real Flyway schema: `JwtTenantResolutionTest` (5 tests, drives tenant resolution end-to-end
+  including suspended-tenant 401), `ApiKeyAuthFilterIntegrationTest` (5 tests covering happy
+  path, unknown keyId, tampered secret, revoked key, suspended tenant). 236 unit/slice tests
+  pass; the 19 Docker-gated tests run on CI.
+
+### v1.0.9 — Flyway upgrade safety and tenant JSON suppression (review fixes for v1.0.8)
+
+Three small, additive fixes applied after a code review of v1.0.8. No new behavior.
+
+- **Flyway upgrade path from v1.0.7 (C1).** `application.yml` now sets
+  `spring.flyway.baseline-on-migrate: true` with `baseline-version: 1`. On a fresh database,
+  V1–V4 still run from scratch. On an existing v1.0.7 database (which has `person`/`reminder`
+  tables but no `flyway_schema_history`), Flyway baselines at V1 — V1 is skipped and V2–V4
+  apply on top. v1.0.8 would have failed to boot against any populated v1.0.7 schema.
+- **Schema/entity drift detection in tests (C2).** `FlywayMigrationIntegrationTest` now sets
+  `spring.jpa.hibernate.ddl-auto=validate` (was `none`). After Flyway builds the schema,
+  Hibernate cross-checks every `@Entity` column against it. Any future drift between the
+  migrations and entity mappings now fails CI instead of slipping into production.
+- **`tenant` field hidden from API responses (M6).** `Person.getTenant()` and
+  `Reminder.getTenant()` carry `@JsonIgnore`. Without this, every `GET /persons/*` and
+  `GET /reminders/*` response would include a `"tenant": {...}` block — contradicting the
+  v1.0.8 promise of no client-visible API changes. Two new controller tests
+  (`findById_response_doesNotExposeTenant*`) lock the wire format in place.
+
+No DB migration in this release. No POM dependency changes.
 
 ### v1.0.8 — Flyway migrations and multi-tenant data model
 
@@ -141,11 +203,18 @@ skaffold dev
 API: `http://$(minikube ip):30081`
 Keycloak: `http://$(minikube ip):30080`
 
-## Obtaining a JWT Token
+## Authentication
 
-The token must be issued by the configured Keycloak realm and **must have `aud=person-api`**
-(or whatever `JWT_AUDIENCE` is set to) and be signed with `RS256`. Tokens missing the
-audience or using a different algorithm are rejected with **401**.
+Two schemes are accepted. Both populate the same `Authentication` and resolve to the same
+tenant + owner — controller logic is identical regardless of which one the caller used.
+
+### Bearer JWT
+
+The token must be issued by the configured Keycloak realm, **must have `aud=person-api`**
+(or whatever `JWT_AUDIENCE` is set to), and be signed with `RS256`. Tokens missing the
+audience or using a different algorithm are rejected with **401**. The token **must also
+carry a `tenant` claim** (the tenant slug, e.g. `"default"`); JWTs without it are
+rejected with **401**.
 
 ```shell
 curl -X POST http://localhost:8080/realms/spring-boot/protocol/openid-connect/token \
@@ -154,12 +223,41 @@ curl -X POST http://localhost:8080/realms/spring-boot/protocol/openid-connect/to
   -d "client_secret=api-secret" \
   -d "username=testuser" \
   -d "password=testpassword"
+
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/persons
 ```
+
+### API Key
+
+```
+Authorization: ApiKey pak_<keyId>_<secret>
+```
+
+Mint via `POST /api-keys` while authenticated with a Bearer JWT — the response includes the
+`plaintext` token exactly once. The key inherits the issuer's tenant and owner subject, so
+every record it touches is scoped identically to records created via JWT.
+
+```shell
+curl -H "Authorization: ApiKey pak_a1b2c3..._xyz..." http://localhost:8080/persons
+```
+
+Unknown key id, tampered secret, revoked key, or suspended tenant → **401**.
 
 ## API Endpoints
 
-All endpoints require `Authorization: Bearer <token>`. Records are scoped to the
-authenticated user (JWT `sub`); a record owned by another user appears as **404**.
+All endpoints require either `Authorization: Bearer <jwt>` or `Authorization: ApiKey <token>`
+(see **Authentication** above). Records are scoped to the authenticated user's tenant and
+subject; a record owned by another user — or in another tenant — appears as **404**.
+
+### API Key
+
+`/api-keys` is **JWT-only** (you cannot mint or revoke keys with another key).
+
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/api-keys` | Mint a new key (201) — response includes `plaintext` exactly once |
+| GET | `/api-keys` | List the caller's keys — paginated, no plaintext or hash returned |
+| DELETE | `/api-keys/{id}` | Revoke key (204, 404 if not owned, already revoked, or missing) |
 
 ### Person
 

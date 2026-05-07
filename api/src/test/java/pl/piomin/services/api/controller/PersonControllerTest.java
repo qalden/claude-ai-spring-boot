@@ -21,22 +21,24 @@ import pl.piomin.services.api.entity.Person;
 import pl.piomin.services.api.entity.Tenant;
 import pl.piomin.services.api.service.PersonService;
 import pl.piomin.services.api.tenancy.TenantContextHolder;
+import pl.piomin.services.api.tenancy.TenantSlugCache;
 import pl.piomin.services.api.tenancy.TenantTestSupport;
+import pl.piomin.services.security.ApiKeyAuthenticator;
 import pl.piomin.services.security.SecurityConfig;
 
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(PersonController.class)
+@WebMvcTest(controllers = PersonController.class)
 @Import({ApiSecurityConfig.class, SecurityConfig.class})
 @TestPropertySource(properties = "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost/jwks")
 class PersonControllerTest {
@@ -55,12 +57,18 @@ class PersonControllerTest {
     @MockitoBean
     private JwtDecoder jwtDecoder;
 
+    @MockitoBean
+    private TenantSlugCache tenantSlugCache;
+
+    @MockitoBean
+    private ApiKeyAuthenticator apiKeyAuthenticator;
+
     private Tenant tenant;
 
     @BeforeEach
     void setUpTenant() {
         tenant = TenantTestSupport.transientTenantWithId(1L);
-        TenantContextHolder.setCurrent(tenant);
+        when(tenantSlugCache.get("default")).thenReturn(Optional.of(tenant));
     }
 
     @AfterEach
@@ -69,7 +77,7 @@ class PersonControllerTest {
     }
 
     private static org.springframework.test.web.servlet.request.RequestPostProcessor jwtAs(String subject) {
-        return jwt().jwt(j -> j.subject(subject));
+        return TenantTestSupport.mintJwtPostProcessor(subject, "default");
     }
 
     private Person person(String subject, String email) {
@@ -123,6 +131,18 @@ class PersonControllerTest {
         mockMvc.perform(get("/persons/1").with(jwtAs(SUBJECT_U1)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.email").value("john@example.com"));
+    }
+
+    @Test
+    void findById_response_doesNotExposeTenant() throws Exception {
+        // The tenant field is an internal scoping concern; v1.0.8/v1.0.9 promise no client-visible
+        // API changes from multi-tenancy. If this assertion fails, @JsonIgnore on Person.getTenant
+        // was lost or removed.
+        when(personService.findById(SUBJECT_U1, 1L)).thenReturn(person(SUBJECT_U1, "john@example.com"));
+
+        mockMvc.perform(get("/persons/1").with(jwtAs(SUBJECT_U1)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.tenant").doesNotExist());
     }
 
     @Test

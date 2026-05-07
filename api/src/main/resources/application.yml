@@ -7,6 +7,12 @@ spring:
     enabled: true
     locations: classpath:db/migration
     validate-on-migrate: true
+    # Allow upgrade from a pre-Flyway v1.0.7 schema: if a populated schema exists with no
+    # flyway_schema_history table, Flyway creates the history at baseline-version and applies
+    # migrations strictly newer than it. V1 is the v1.0.7 baseline, so existing prod schemas
+    # remain untouched while V2-V4 apply on top.
+    baseline-on-migrate: true
+    baseline-version: 1
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/persons}
     username: ${DB_USERNAME:postgres}
@@ -51,3 +57,9 @@ management:
   endpoint:
     health:
       show-details: never
+
+app:
+  tenant:
+    cache:
+      ttl-seconds: 60
+      max-entries: 1024

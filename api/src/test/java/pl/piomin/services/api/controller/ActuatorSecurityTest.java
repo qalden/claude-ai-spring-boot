@@ -11,6 +11,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import pl.piomin.services.api.config.ApiSecurityConfig;
 import pl.piomin.services.api.service.PersonService;
+import pl.piomin.services.api.tenancy.TenantSlugCache;
+import pl.piomin.services.security.ApiKeyAuthenticator;
 import pl.piomin.services.security.SecurityConfig;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -26,7 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * - All other /actuator/** paths: unauthenticated requests must return 401, never a leaky 404.
  *   Authenticated requests without ROLE_admin must return 403.
  */
-@WebMvcTest(PersonController.class)
+@WebMvcTest(controllers = PersonController.class)
 @Import({ApiSecurityConfig.class, SecurityConfig.class})
 @TestPropertySource(properties = "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost/jwks")
 class ActuatorSecurityTest {
@@ -39,6 +41,12 @@ class ActuatorSecurityTest {
 
     @MockitoBean
     private JwtDecoder jwtDecoder;
+
+    @MockitoBean
+    private TenantSlugCache tenantSlugCache;
+
+    @MockitoBean
+    private ApiKeyAuthenticator apiKeyAuthenticator;
 
     // ---- /actuator/health and /actuator/info — must be publicly accessible (permitAll) ----
 
