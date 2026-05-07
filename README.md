@@ -2,7 +2,48 @@
 
 A multi-module Spring Boot 3.4.4 REST API exposing CRUD operations on `Person` and `Reminder` resources, secured with JWT/OAuth2 via Keycloak, backed by PostgreSQL, and deployable locally on Kubernetes using Skaffold.
 
-**Version:** 1.0.9
+**Version:** 1.0.10
+
+### v1.0.10 — Per-tenant auth resolution and API keys (Phase 2)
+
+The active tenant is now driven by request authentication, and a second authentication scheme
+(`Authorization: ApiKey`) is supported alongside Bearer JWTs. No breaking API changes — every
+existing client continues to land on the `default` tenant.
+
+- **Tenant resolution from the JWT.** A new `TenantResolutionFilter` (wired into the API
+  filter chain after `BearerTokenAuthenticationFilter`) reads the `tenant` claim from the
+  authenticated JWT, looks the slug up via a Caffeine-backed `TenantSlugCache` (60 s TTL,
+  1024 entries), verifies the tenant is `ACTIVE`, and pushes it onto `TenantContextHolder`
+  for the duration of the request. Unknown slug, suspended tenant, or missing claim → **401
+  application/problem+json** with `WWW-Authenticate: Bearer realm="person-api", ApiKey`.
+  JWTs without a `tenant` claim no longer silently default — issue tokens with the claim set
+  (e.g., `tenant: "default"` for the seeded tenant).
+- **API key authentication.** `ApiKeyAuthenticationFilter` runs before
+  `BearerTokenAuthenticationFilter` and accepts `Authorization: ApiKey pak_<keyId>_<secret>`.
+  On success it populates the `SecurityContext` with the key's owner subject and tenant, so
+  every downstream controller (`PersonController`, `ReminderController`, `ApiKeyController`)
+  works identically under both schemes. Secrets are stored as SHA-256 digests and compared in
+  constant time; revocation is non-destructive (`revoked_at` timestamp) and revoked keys
+  return **401**.
+- **`/api-keys` management endpoint.** New CRUD surface (Bearer JWT only) for issuing and
+  listing keys scoped to the caller's tenant + subject:
+  - `POST /api-keys` (201) — body `{ "label": "ci-bot" }`. Response includes the
+    `plaintext` token **once** and never again. Persist it on the client side immediately.
+  - `GET /api-keys` — paginated `PageResponse<ApiKeyResponse>`; never includes plaintext or
+    secret hash.
+  - `DELETE /api-keys/{id}` (204) — soft-revokes; another caller's key surfaces as **404**
+    (IDOR closure), and a re-revoke also returns **404**.
+- **Database.** Flyway V5 introduces `api_key (id, key_id UNIQUE, secret_hash, tenant_id FK,
+  owner_subject, label, created_at, revoked_at)` with index `(tenant_id, owner_subject)`.
+  V1–V4 still apply on a fresh DB; an existing v1.0.9 DB picks up V5 only.
+- **Controller contract.** `PersonController` parameter type broadened from
+  `JwtAuthenticationToken` to `Authentication` so Spring MVC binds the auth parameter under
+  both schemes. `ApiKeyController` already used the broader contract.
+- **Tests.** Two Layer-3 Testcontainers integration tests added against a real Postgres +
+  real Flyway schema: `JwtTenantResolutionTest` (5 tests, drives tenant resolution end-to-end
+  including suspended-tenant 401), `ApiKeyAuthFilterIntegrationTest` (5 tests covering happy
+  path, unknown keyId, tampered secret, revoked key, suspended tenant). 236 unit/slice tests
+  pass; the 19 Docker-gated tests run on CI.
 
 ### v1.0.9 — Flyway upgrade safety and tenant JSON suppression (review fixes for v1.0.8)
 
@@ -162,11 +203,18 @@ skaffold dev
 API: `http://$(minikube ip):30081`
 Keycloak: `http://$(minikube ip):30080`
 
-## Obtaining a JWT Token
+## Authentication
 
-The token must be issued by the configured Keycloak realm and **must have `aud=person-api`**
-(or whatever `JWT_AUDIENCE` is set to) and be signed with `RS256`. Tokens missing the
-audience or using a different algorithm are rejected with **401**.
+Two schemes are accepted. Both populate the same `Authentication` and resolve to the same
+tenant + owner — controller logic is identical regardless of which one the caller used.
+
+### Bearer JWT
+
+The token must be issued by the configured Keycloak realm, **must have `aud=person-api`**
+(or whatever `JWT_AUDIENCE` is set to), and be signed with `RS256`. Tokens missing the
+audience or using a different algorithm are rejected with **401**. The token **must also
+carry a `tenant` claim** (the tenant slug, e.g. `"default"`); JWTs without it are
+rejected with **401**.
 
 ```shell
 curl -X POST http://localhost:8080/realms/spring-boot/protocol/openid-connect/token \
@@ -175,12 +223,41 @@ curl -X POST http://localhost:8080/realms/spring-boot/protocol/openid-connect/to
   -d "client_secret=api-secret" \
   -d "username=testuser" \
   -d "password=testpassword"
+
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/persons
 ```
+
+### API Key
+
+```
+Authorization: ApiKey pak_<keyId>_<secret>
+```
+
+Mint via `POST /api-keys` while authenticated with a Bearer JWT — the response includes the
+`plaintext` token exactly once. The key inherits the issuer's tenant and owner subject, so
+every record it touches is scoped identically to records created via JWT.
+
+```shell
+curl -H "Authorization: ApiKey pak_a1b2c3..._xyz..." http://localhost:8080/persons
+```
+
+Unknown key id, tampered secret, revoked key, or suspended tenant → **401**.
 
 ## API Endpoints
 
-All endpoints require `Authorization: Bearer <token>`. Records are scoped to the
-authenticated user (JWT `sub`); a record owned by another user appears as **404**.
+All endpoints require either `Authorization: Bearer <jwt>` or `Authorization: ApiKey <token>`
+(see **Authentication** above). Records are scoped to the authenticated user's tenant and
+subject; a record owned by another user — or in another tenant — appears as **404**.
+
+### API Key
+
+`/api-keys` is **JWT-only** (you cannot mint or revoke keys with another key).
+
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/api-keys` | Mint a new key (201) — response includes `plaintext` exactly once |
+| GET | `/api-keys` | List the caller's keys — paginated, no plaintext or hash returned |
+| DELETE | `/api-keys/{id}` | Revoke key (204, 404 if not owned, already revoked, or missing) |
 
 ### Person
 
