@@ -10,7 +10,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import pl.piomin.services.api.dto.PageResponse;
 import pl.piomin.services.api.dto.PersonRequest;
@@ -35,7 +35,7 @@ public class PersonController {
     @ApiResponse(responseCode = "200", description = "Success")
     public PageResponse<Person> findAll(
             @ParameterObject @PageableDefault(size = 20) Pageable pageable,
-            JwtAuthenticationToken auth) {
+            Authentication auth) {
         Pageable capped = capPageSize(pageable);
         return PageResponse.from(service.findAll(auth.getName(), capped));
     }
@@ -46,7 +46,7 @@ public class PersonController {
         @ApiResponse(responseCode = "200", description = "Person found"),
         @ApiResponse(responseCode = "404", description = "Person not found")
     })
-    public Person findById(@PathVariable Long id, JwtAuthenticationToken auth) {
+    public Person findById(@PathVariable Long id, Authentication auth) {
         return service.findById(auth.getName(), id);
     }
 
@@ -57,7 +57,7 @@ public class PersonController {
         @ApiResponse(responseCode = "201", description = "Person created"),
         @ApiResponse(responseCode = "400", description = "Invalid input")
     })
-    public Person create(@Valid @RequestBody PersonRequest request, JwtAuthenticationToken auth) {
+    public Person create(@Valid @RequestBody PersonRequest request, Authentication auth) {
         return service.create(auth.getName(), request);
     }
 
@@ -69,7 +69,7 @@ public class PersonController {
         @ApiResponse(responseCode = "404", description = "Person not found")
     })
     public Person update(@PathVariable Long id, @Valid @RequestBody PersonRequest request,
-                         JwtAuthenticationToken auth) {
+                         Authentication auth) {
         return service.update(auth.getName(), id, request);
     }
 
@@ -80,7 +80,7 @@ public class PersonController {
         @ApiResponse(responseCode = "204", description = "Person deleted"),
         @ApiResponse(responseCode = "404", description = "Person not found")
     })
-    public void delete(@PathVariable Long id, JwtAuthenticationToken auth) {
+    public void delete(@PathVariable Long id, Authentication auth) {
         service.delete(auth.getName(), id);
     }
 
