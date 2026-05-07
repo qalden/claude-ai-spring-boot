@@ -2,6 +2,7 @@ package pl.piomin.services.api.tenancy;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import pl.piomin.services.api.entity.Tenant;
@@ -22,13 +23,14 @@ public class TenantSlugCache {
     private final TenantRepository repository;
     private final Cache<String, Tenant> cache;
 
+    @Autowired
     public TenantSlugCache(TenantRepository repository,
                            @Value("${app.tenant.cache.ttl-seconds:60}") long ttlSeconds,
                            @Value("${app.tenant.cache.max-entries:1024}") long maxEntries) {
         this(repository, Duration.ofSeconds(ttlSeconds), maxEntries);
     }
 
-    public TenantSlugCache(TenantRepository repository, Duration ttl, long maxEntries) {
+    TenantSlugCache(TenantRepository repository, Duration ttl, long maxEntries) {
         this.repository = repository;
         this.cache = Caffeine.newBuilder()
             .expireAfterWrite(ttl)

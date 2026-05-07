@@ -5,6 +5,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -16,6 +18,7 @@ import pl.piomin.services.api.controller.PersonController;
 import pl.piomin.services.api.dto.PersonRequest;
 import pl.piomin.services.api.service.PersonService;
 import pl.piomin.services.api.tenancy.TenantContextHolder;
+import pl.piomin.services.api.tenancy.TenantResolutionFilter;
 import pl.piomin.services.api.tenancy.TenantTestSupport;
 import pl.piomin.services.security.SecurityConfig;
 
@@ -31,7 +34,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(PersonController.class)
+@WebMvcTest(controllers = PersonController.class,
+    excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = TenantResolutionFilter.class))
 @Import({ApiSecurityConfig.class, SecurityConfig.class})
 @TestPropertySource(properties = "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost/jwks")
 class GlobalExceptionHandlerTest {

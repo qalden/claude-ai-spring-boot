@@ -73,12 +73,13 @@ class ApiKeyAuthenticatorImplTest {
 
     @Test
     void authenticate_returnsEmpty_for_secretHashMismatch() {
-        // Build a tampered plaintext with the correct keyId but a wrong secret.
+        // Tamper the FIRST char of the secret. The last base64url char of a 32-byte
+        // payload has 2 unused padding bits, so flipping it can encode the same bytes.
         String[] parts = plaintext.split("_", 3);
-        char last = parts[2].charAt(parts[2].length() - 1);
-        char tampered = (last == 'A') ? 'B' : 'A';
+        char first = parts[2].charAt(0);
+        char tampered = (first == 'A') ? 'B' : 'A';
         String wrongPlain = parts[0] + "_" + parts[1] + "_"
-            + parts[2].substring(0, parts[2].length() - 1) + tampered;
+            + tampered + parts[2].substring(1);
         ApiKey row = new ApiKey(keyId, hash, tenant, "alice", "ci-bot");
         when(repo.findByKeyIdAndRevokedAtIsNull(keyId)).thenReturn(Optional.of(row));
 
