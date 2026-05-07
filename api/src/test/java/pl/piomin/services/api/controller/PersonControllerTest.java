@@ -5,8 +5,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.context.annotation.ComponentScan;
-import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -23,24 +21,24 @@ import pl.piomin.services.api.entity.Person;
 import pl.piomin.services.api.entity.Tenant;
 import pl.piomin.services.api.service.PersonService;
 import pl.piomin.services.api.tenancy.TenantContextHolder;
-import pl.piomin.services.api.tenancy.TenantResolutionFilter;
+import pl.piomin.services.api.tenancy.TenantSlugCache;
 import pl.piomin.services.api.tenancy.TenantTestSupport;
+import pl.piomin.services.security.ApiKeyAuthenticator;
 import pl.piomin.services.security.SecurityConfig;
 
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(controllers = PersonController.class,
-    excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = TenantResolutionFilter.class))
+@WebMvcTest(controllers = PersonController.class)
 @Import({ApiSecurityConfig.class, SecurityConfig.class})
 @TestPropertySource(properties = "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost/jwks")
 class PersonControllerTest {
@@ -59,12 +57,18 @@ class PersonControllerTest {
     @MockitoBean
     private JwtDecoder jwtDecoder;
 
+    @MockitoBean
+    private TenantSlugCache tenantSlugCache;
+
+    @MockitoBean
+    private ApiKeyAuthenticator apiKeyAuthenticator;
+
     private Tenant tenant;
 
     @BeforeEach
     void setUpTenant() {
         tenant = TenantTestSupport.transientTenantWithId(1L);
-        TenantContextHolder.setCurrent(tenant);
+        when(tenantSlugCache.get("default")).thenReturn(Optional.of(tenant));
     }
 
     @AfterEach
@@ -73,7 +77,7 @@ class PersonControllerTest {
     }
 
     private static org.springframework.test.web.servlet.request.RequestPostProcessor jwtAs(String subject) {
-        return jwt().jwt(j -> j.subject(subject));
+        return TenantTestSupport.mintJwtPostProcessor(subject, "default");
     }
 
     private Person person(String subject, String email) {

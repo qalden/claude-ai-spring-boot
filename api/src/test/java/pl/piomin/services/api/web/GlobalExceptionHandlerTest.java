@@ -5,8 +5,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.context.annotation.ComponentScan;
-import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -16,26 +14,27 @@ import org.springframework.test.web.servlet.MockMvc;
 import pl.piomin.services.api.config.ApiSecurityConfig;
 import pl.piomin.services.api.controller.PersonController;
 import pl.piomin.services.api.dto.PersonRequest;
+import pl.piomin.services.api.entity.Tenant;
 import pl.piomin.services.api.service.PersonService;
 import pl.piomin.services.api.tenancy.TenantContextHolder;
-import pl.piomin.services.api.tenancy.TenantResolutionFilter;
+import pl.piomin.services.api.tenancy.TenantSlugCache;
 import pl.piomin.services.api.tenancy.TenantTestSupport;
+import pl.piomin.services.security.ApiKeyAuthenticator;
 import pl.piomin.services.security.SecurityConfig;
 
 import java.util.NoSuchElementException;
+import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(controllers = PersonController.class,
-    excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = TenantResolutionFilter.class))
+@WebMvcTest(controllers = PersonController.class)
 @Import({ApiSecurityConfig.class, SecurityConfig.class})
 @TestPropertySource(properties = "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost/jwks")
 class GlobalExceptionHandlerTest {
@@ -49,9 +48,16 @@ class GlobalExceptionHandlerTest {
     @MockitoBean
     private JwtDecoder jwtDecoder;
 
+    @MockitoBean
+    private TenantSlugCache tenantSlugCache;
+
+    @MockitoBean
+    private ApiKeyAuthenticator apiKeyAuthenticator;
+
     @BeforeEach
     void setUpTenant() {
-        TenantContextHolder.setCurrent(TenantTestSupport.transientTenantWithId(1L));
+        Tenant tenant = TenantTestSupport.transientTenantWithId(1L);
+        when(tenantSlugCache.get("default")).thenReturn(Optional.of(tenant));
     }
 
     @AfterEach
@@ -61,7 +67,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void validationError_returns400_withProblemDetailBody() throws Exception {
-        mockMvc.perform(post("/persons").with(jwt().jwt(j -> j.subject("u1")))
+        mockMvc.perform(post("/persons").with(TenantTestSupport.mintJwtPostProcessor("u1", "default"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"firstName\":\"\",\"lastName\":\"\",\"email\":\"not-an-email\"}"))
             .andExpect(status().isBadRequest())
@@ -78,7 +84,7 @@ class GlobalExceptionHandlerTest {
         when(personService.findById(eq("u1"), eq(99L)))
             .thenThrow(new NoSuchElementException("Person not found: 99"));
 
-        mockMvc.perform(get("/persons/99").with(jwt().jwt(j -> j.subject("u1"))))
+        mockMvc.perform(get("/persons/99").with(TenantTestSupport.mintJwtPostProcessor("u1", "default")))
             .andExpect(status().isNotFound())
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.title").value("Not Found"))
@@ -91,7 +97,7 @@ class GlobalExceptionHandlerTest {
         when(personService.findById(eq("u1"), any()))
             .thenThrow(new RuntimeException("SQLState[23505] duplicate key in PUBLIC.PERSON"));
 
-        mockMvc.perform(get("/persons/1").with(jwt().jwt(j -> j.subject("u1"))))
+        mockMvc.perform(get("/persons/1").with(TenantTestSupport.mintJwtPostProcessor("u1", "default")))
             .andExpect(status().isInternalServerError())
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.title").value("Internal Server Error"))
@@ -106,7 +112,7 @@ class GlobalExceptionHandlerTest {
         when(personService.create(eq("u1"), any(PersonRequest.class)))
             .thenThrow(new IllegalArgumentException("email must contain @"));
 
-        mockMvc.perform(post("/persons").with(jwt().jwt(j -> j.subject("u1")))
+        mockMvc.perform(post("/persons").with(TenantTestSupport.mintJwtPostProcessor("u1", "default"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"firstName\":\"a\",\"lastName\":\"b\",\"email\":\"a@b.com\"}"))
             .andExpect(status().isBadRequest())
@@ -119,7 +125,7 @@ class GlobalExceptionHandlerTest {
         when(personService.create(eq("u1"), any(PersonRequest.class)))
             .thenThrow(new IllegalStateException("Cannot revert to PENDING"));
 
-        mockMvc.perform(post("/persons").with(jwt().jwt(j -> j.subject("u1")))
+        mockMvc.perform(post("/persons").with(TenantTestSupport.mintJwtPostProcessor("u1", "default"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"firstName\":\"a\",\"lastName\":\"b\",\"email\":\"a@b.com\"}"))
             .andExpect(status().isConflict())
@@ -132,7 +138,7 @@ class GlobalExceptionHandlerTest {
             .thenThrow(new org.springframework.dao.DataIntegrityViolationException(
                 "duplicate key value violates unique constraint \"person_email_key\""));
 
-        mockMvc.perform(post("/persons").with(jwt().jwt(j -> j.subject("u1")))
+        mockMvc.perform(post("/persons").with(TenantTestSupport.mintJwtPostProcessor("u1", "default"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"firstName\":\"a\",\"lastName\":\"b\",\"email\":\"a@b.com\"}"))
             .andExpect(status().isConflict())

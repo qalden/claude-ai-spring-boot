@@ -6,8 +6,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.context.annotation.ComponentScan;
-import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -25,7 +23,9 @@ import pl.piomin.services.api.entity.Tenant;
 import pl.piomin.services.api.repository.ApiKeyRepository;
 import pl.piomin.services.api.security.ApiKeyMinter;
 import pl.piomin.services.api.tenancy.TenantContextHolder;
-import pl.piomin.services.api.tenancy.TenantResolutionFilter;
+import pl.piomin.services.api.tenancy.TenantSlugCache;
+import pl.piomin.services.api.tenancy.TenantTestSupport;
+import pl.piomin.services.security.ApiKeyAuthenticator;
 import pl.piomin.services.security.SecurityConfig;
 
 import java.lang.reflect.Field;
@@ -37,7 +37,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -46,14 +45,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static pl.piomin.services.api.tenancy.TenantTestSupport.transientTenantWithId;
 
 /**
- * Slice test for ApiKeyController only. Imports the standard security configuration
- * (mirrors ReminderControllerTest) so the filter chain populates {@code Authentication}
- * — but excludes the Phase 2 tenancy beans since exercising those is the job of the
- * Layer 3 integration tests in Tasks 15 and 16. TenantContextHolder is set manually
- * in {@link BeforeEach} because the TenantResolutionFilter is intentionally absent.
+ * Slice test for ApiKeyController. Imports the standard security configuration so the
+ * filter chain populates {@code Authentication} and the tenant filter resolves the
+ * tenant from the JWT claim. End-to-end exercise of real tenancy (DB-backed) is the
+ * job of the Layer 3 integration tests in Tasks 15 and 16; here we mock the cache.
  */
-@WebMvcTest(controllers = ApiKeyController.class,
-    excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = TenantResolutionFilter.class))
+@WebMvcTest(controllers = ApiKeyController.class)
 @Import({ApiSecurityConfig.class, SecurityConfig.class})
 @TestPropertySource(properties = "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost/jwks")
 class ApiKeyControllerTest {
@@ -63,11 +60,15 @@ class ApiKeyControllerTest {
     @MockitoBean private ApiKeyRepository repository;
     @MockitoBean private ApiKeyMinter minter;
     @MockitoBean private JwtDecoder jwtDecoder;
+    @MockitoBean private TenantSlugCache tenantSlugCache;
+    @MockitoBean private ApiKeyAuthenticator apiKeyAuthenticator;
 
     private final Tenant tenant = transientTenantWithId(1L);
 
     @BeforeEach
-    void setTenant() { TenantContextHolder.setCurrent(tenant); }
+    void setTenant() {
+        when(tenantSlugCache.get("default")).thenReturn(Optional.of(tenant));
+    }
 
     @AfterEach
     void clearTenant() { TenantContextHolder.clear(); }
@@ -150,8 +151,7 @@ class ApiKeyControllerTest {
     }
 
     private static RequestPostProcessor jwtAs(String subject) {
-        return jwt().jwt(j -> j.subject(subject)).authorities(
-            new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_user"));
+        return TenantTestSupport.mintJwtPostProcessor(subject, "default");
     }
 
     private static void setIdReflectively(ApiKey key, long id) {
