@@ -57,3 +57,9 @@ management:
   endpoint:
     health:
       show-details: never
+
+app:
+  tenant:
+    cache:
+      ttl-seconds: 60
+      max-entries: 1024

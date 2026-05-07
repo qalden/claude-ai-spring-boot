@@ -12,7 +12,6 @@ import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
-import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import pl.piomin.services.api.entity.Tenant;
 import pl.piomin.services.api.entity.TenantStatus;
@@ -20,7 +19,6 @@ import pl.piomin.services.api.entity.TenantStatus;
 import java.io.IOException;
 import java.util.Optional;
 
-@Component
 public class TenantResolutionFilter extends OncePerRequestFilter {
 
     public static final String RESOLVED_TENANT_ATTR = "tenant.resolved";

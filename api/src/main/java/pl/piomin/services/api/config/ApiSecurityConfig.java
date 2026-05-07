@@ -8,7 +8,12 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
+import pl.piomin.services.api.tenancy.TenantResolutionFilter;
+import pl.piomin.services.api.tenancy.TenantSlugCache;
+import pl.piomin.services.security.ApiKeyAuthenticationFilter;
+import pl.piomin.services.security.ApiKeyAuthenticator;
 import pl.piomin.services.security.KeycloakJwtAuthenticationConverter;
 
 @Configuration
@@ -23,9 +28,15 @@ public class ApiSecurityConfig {
     };
 
     private final KeycloakJwtAuthenticationConverter jwtAuthenticationConverter;
+    private final TenantSlugCache tenantSlugCache;
+    private final ApiKeyAuthenticator apiKeyAuthenticator;
 
-    public ApiSecurityConfig(KeycloakJwtAuthenticationConverter jwtAuthenticationConverter) {
+    public ApiSecurityConfig(KeycloakJwtAuthenticationConverter jwtAuthenticationConverter,
+                             TenantSlugCache tenantSlugCache,
+                             ApiKeyAuthenticator apiKeyAuthenticator) {
         this.jwtAuthenticationConverter = jwtAuthenticationConverter;
+        this.tenantSlugCache = tenantSlugCache;
+        this.apiKeyAuthenticator = apiKeyAuthenticator;
     }
 
     /**
@@ -36,6 +47,9 @@ public class ApiSecurityConfig {
      * Every other /actuator/** path requires ROLE_admin or is denied.
      *
      * Order(2) sits above the main API chain (no explicit order = lowest priority).
+     *
+     * Note: tenant + api-key filters are intentionally NOT wired here. Actuator admin tokens
+     * carry no tenant claim, and metrics scrapers use bearer JWTs not API keys.
      */
     @Bean
     @Order(2)
@@ -86,11 +100,17 @@ public class ApiSecurityConfig {
 
     @Bean
     public SecurityFilterChain apiFilterChain(HttpSecurity http) throws Exception {
+        ApiKeyAuthenticationFilter apiKeyFilter = new ApiKeyAuthenticationFilter(apiKeyAuthenticator);
+        TenantResolutionFilter tenantFilter = new TenantResolutionFilter(tenantSlugCache);
         http
             .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
-            .oauth2ResourceServer(oauth2 -> oauth2.jwt(j -> j.jwtAuthenticationConverter(jwtAuthenticationConverter)));
+            .oauth2ResourceServer(oauth2 -> oauth2.jwt(j -> j.jwtAuthenticationConverter(jwtAuthenticationConverter)))
+            // ApiKey scheme short-circuits before the Bearer filter sees the request.
+            .addFilterBefore(apiKeyFilter, BearerTokenAuthenticationFilter.class)
+            // Tenant filter must read the populated SecurityContext for Bearer JWTs.
+            .addFilterAfter(tenantFilter, BearerTokenAuthenticationFilter.class);
         return http.build();
     }
 }
