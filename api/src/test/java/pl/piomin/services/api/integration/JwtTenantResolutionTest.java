@@ -26,7 +26,6 @@ import pl.piomin.services.api.tenancy.TenantContextHolder;
 import pl.piomin.services.api.tenancy.TenantSlugCache;
 
 import java.lang.reflect.Field;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -120,6 +119,17 @@ class JwtTenantResolutionTest {
             .andExpect(jsonPath("$.content[?(@.email == 'u1@acme.test')]").isEmpty())
             .andExpect(jsonPath("$.content[?(@.email == 'u2@acme.test')]").isEmpty())
             .andExpect(jsonPath("$.content[?(@.email == 'u3@acme.test')]").isEmpty());
+
+        // Same owner, different tenant claim — proves the JWT claim drives resolution,
+        // not a hardcoded default. Without this second request, a filter that always
+        // resolved to `default` would pass test 1.
+        mockMvc.perform(get("/persons").param("size", "100")
+                .with(mintJwtPostProcessor("alice", "acme")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content.length()").value(3))
+            .andExpect(jsonPath("$.totalElements").value(3))
+            .andExpect(jsonPath("$.content[?(@.email == 'ada@default.test')]").isEmpty())
+            .andExpect(jsonPath("$.content[?(@.email == 'grace@default.test')]").isEmpty());
     }
 
     @Test
@@ -165,6 +175,6 @@ class JwtTenantResolutionTest {
             .andExpect(jsonPath("$.content.length()").value(1))
             .andExpect(jsonPath("$.totalElements").value(1));
 
-        assertThat(Optional.ofNullable(TenantContextHolder.getCurrent())).isEmpty();
+        assertThat(TenantContextHolder.getCurrent()).isNull();
     }
 }
