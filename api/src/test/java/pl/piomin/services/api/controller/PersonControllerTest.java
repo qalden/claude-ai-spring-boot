@@ -23,6 +23,7 @@ import pl.piomin.services.api.service.PersonService;
 import pl.piomin.services.api.tenancy.TenantContextHolder;
 import pl.piomin.services.api.tenancy.TenantTestSupport;
 import pl.piomin.services.security.SecurityConfig;
+import pl.piomin.services.api.dto.PersonResponse;
 
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -127,14 +128,21 @@ class PersonControllerTest {
 
     @Test
     void findById_response_doesNotExposeTenant() throws Exception {
-        // The tenant field is an internal scoping concern; v1.0.8/v1.0.9 promise no client-visible
-        // API changes from multi-tenancy. If this assertion fails, @JsonIgnore on Person.getTenant
-        // was lost or removed.
         when(personService.findById(SUBJECT_U1, 1L)).thenReturn(person(SUBJECT_U1, "john@example.com"));
 
         mockMvc.perform(get("/persons/1").with(jwtAs(SUBJECT_U1)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.tenant").doesNotExist());
+    }
+
+    @Test
+    void findById_response_doesNotExposeOwnerSubject() throws Exception {
+        // ownerSubject is the caller's own JWT sub — redundant in the response and excluded from DTO.
+        when(personService.findById(SUBJECT_U1, 1L)).thenReturn(person(SUBJECT_U1, "john@example.com"));
+
+        mockMvc.perform(get("/persons/1").with(jwtAs(SUBJECT_U1)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.ownerSubject").doesNotExist());
     }
 
     @Test
@@ -189,6 +197,8 @@ class PersonControllerTest {
 
     @Test
     void create_extraOwnerSubjectField_isIgnored() throws Exception {
+        // ownerSubject injected in the request body must not influence the response;
+        // the DTO does not expose ownerSubject at all (it is the caller's own JWT sub).
         when(personService.create(eq(SUBJECT_U1), any(PersonRequest.class)))
             .thenReturn(person(SUBJECT_U1, "jane@example.com"));
 
@@ -197,7 +207,8 @@ class PersonControllerTest {
                 .content("{\"firstName\":\"Jane\",\"lastName\":\"Doe\",\"email\":\"jane@example.com\","
                        + "\"ownerSubject\":\"hijacked\",\"id\":42}"))
             .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.ownerSubject").value(SUBJECT_U1));
+            .andExpect(jsonPath("$.ownerSubject").doesNotExist())
+            .andExpect(jsonPath("$.email").value("jane@example.com"));
     }
 
     @Test

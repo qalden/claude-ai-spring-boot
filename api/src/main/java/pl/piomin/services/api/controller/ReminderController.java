@@ -14,8 +14,8 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.web.bind.annotation.*;
 import pl.piomin.services.api.dto.PageResponse;
 import pl.piomin.services.api.dto.ReminderCreateRequest;
+import pl.piomin.services.api.dto.ReminderResponse;
 import pl.piomin.services.api.dto.ReminderUpdateRequest;
-import pl.piomin.services.api.entity.Reminder;
 import pl.piomin.services.api.service.ReminderService;
 
 @RestController
@@ -34,11 +34,11 @@ public class ReminderController {
     @GetMapping
     @Operation(summary = "List reminders owned by the authenticated user (paginated)")
     @ApiResponse(responseCode = "200", description = "Success")
-    public PageResponse<Reminder> findAll(
+    public PageResponse<ReminderResponse> findAll(
             @ParameterObject @PageableDefault(size = 20) Pageable pageable,
             JwtAuthenticationToken auth) {
         Pageable capped = capPageSize(pageable);
-        return PageResponse.from(service.findAll(auth.getName(), capped));
+        return PageResponse.from(service.findAll(auth.getName(), capped).map(ReminderResponse::from));
     }
 
     @GetMapping("/{id}")
@@ -47,8 +47,8 @@ public class ReminderController {
         @ApiResponse(responseCode = "200", description = "Reminder found"),
         @ApiResponse(responseCode = "404", description = "Reminder not found")
     })
-    public Reminder findById(@PathVariable Long id, JwtAuthenticationToken auth) {
-        return service.findById(auth.getName(), id);
+    public ReminderResponse findById(@PathVariable Long id, JwtAuthenticationToken auth) {
+        return ReminderResponse.from(service.findById(auth.getName(), id));
     }
 
     @GetMapping(params = "personId")
@@ -57,12 +57,12 @@ public class ReminderController {
         @ApiResponse(responseCode = "200", description = "Success"),
         @ApiResponse(responseCode = "404", description = "Person not found")
     })
-    public PageResponse<Reminder> findByPerson(
+    public PageResponse<ReminderResponse> findByPerson(
             @RequestParam Long personId,
             @ParameterObject @PageableDefault(size = 20) Pageable pageable,
             JwtAuthenticationToken auth) {
         Pageable capped = capPageSize(pageable);
-        return PageResponse.from(service.findByPersonId(auth.getName(), personId, capped));
+        return PageResponse.from(service.findByPersonId(auth.getName(), personId, capped).map(ReminderResponse::from));
     }
 
     @PostMapping
@@ -73,8 +73,8 @@ public class ReminderController {
         @ApiResponse(responseCode = "400", description = "Invalid input"),
         @ApiResponse(responseCode = "404", description = "Referenced person not found")
     })
-    public Reminder create(@Valid @RequestBody ReminderCreateRequest request, JwtAuthenticationToken auth) {
-        return service.create(auth.getName(), request);
+    public ReminderResponse create(@Valid @RequestBody ReminderCreateRequest request, JwtAuthenticationToken auth) {
+        return ReminderResponse.from(service.create(auth.getName(), request));
     }
 
     @PutMapping("/{id}")
@@ -84,9 +84,9 @@ public class ReminderController {
         @ApiResponse(responseCode = "400", description = "Invalid input"),
         @ApiResponse(responseCode = "404", description = "Reminder not found")
     })
-    public Reminder update(@PathVariable Long id, @Valid @RequestBody ReminderUpdateRequest request,
+    public ReminderResponse update(@PathVariable Long id, @Valid @RequestBody ReminderUpdateRequest request,
                            JwtAuthenticationToken auth) {
-        return service.update(auth.getName(), id, request);
+        return ReminderResponse.from(service.update(auth.getName(), id, request));
     }
 
     @DeleteMapping("/{id}")

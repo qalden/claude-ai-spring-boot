@@ -2,7 +2,26 @@
 
 A multi-module Spring Boot 3.4.4 REST API exposing CRUD operations on `Person` and `Reminder` resources, secured with JWT/OAuth2 via Keycloak, backed by PostgreSQL, and deployable locally on Kubernetes using Skaffold.
 
-**Version:** 1.0.10
+**Version:** 1.0.11
+
+### v1.0.11 — Response DTOs (H1 — prerequisite for open-in-view: false)
+
+All REST endpoints now return dedicated response records (`PersonResponse`, `ReminderResponse`)
+instead of raw JPA entities. This decouples the API shape from the database schema and is the
+prerequisite for disabling `spring.jpa.open-in-view` (M9, deferred to a later release).
+
+**Breaking changes for consumers relying on the previous response shape:**
+
+- `ownerSubject` is **no longer present** in `GET /persons/*`, `POST /persons`,
+  `PUT /persons/{id}`, or any reminder response. It was the JWT `sub` of the caller — callers
+  already know their own identity. Consumers asserting on this field must be updated.
+- `address` is no longer a nested object in person responses; address fields (`street`, `city`,
+  `country`, `zipCode`) remain top-level (matching the previous flattened serialisation from
+  `Person.getStreet()` etc.).
+- Reminder responses nest a `PersonSummary` (`id`, `firstName`, `lastName`, `email`) instead of
+  the full person entity. The previous shape exposed `person.ownerSubject`, which is now gone.
+
+**No changes to request DTOs, service layer, or database schema.**
 
 ### v1.0.10 — Five critical hardening fixes (review of v1.0.9)
 
@@ -222,7 +241,7 @@ authenticated user (JWT `sub`); a record owned by another user appears as **404*
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/persons` | List the caller's persons — returns `PageResponse<Person>` (paginated) |
+| GET | `/persons` | List the caller's persons — returns `PageResponse<PersonResponse>` (paginated) |
 | GET | `/persons/{id}` | Get caller's person by ID (404 if not owned or not found) |
 | POST | `/persons` | Create person (201) — owner derived from JWT `sub` |
 | PUT | `/persons/{id}` | Update caller's person (404 if not owned or not found) |
@@ -232,7 +251,7 @@ authenticated user (JWT `sub`); a record owned by another user appears as **404*
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/reminders` | List the caller's reminders — returns `PageResponse<Reminder>` (paginated) |
+| GET | `/reminders` | List the caller's reminders — returns `PageResponse<ReminderResponse>` (paginated) |
 | GET | `/reminders?personId={id}` | List caller's reminders for one person — paginated (404 if person not owned/missing) |
 | GET | `/reminders/{id}` | Get caller's reminder by ID (404 if not owned or not found) |
 | POST | `/reminders` | Create reminder (201, 400 invalid, 404 if `personId` not owned by caller) |
@@ -310,13 +329,13 @@ The `detail` field never contains SQL state, stack traces, or exception class na
 
 **Person request:** `firstName`, `lastName`, `email`, `phone`, `birthDate`, `gender` (`MALE`/`FEMALE`/`OTHER`), `street`, `city`, `country`, `zipCode`
 
-**Person response:** above + `id`, `ownerSubject`, `address` (embedded), `createdAt`, `updatedAt`
+**Person response:** `id`, `firstName`, `lastName`, `email`, `phone`, `birthDate`, `gender`, `street`, `city`, `country`, `zipCode`, `createdAt`, `updatedAt`
 
 **Reminder create request:** `title`, `description`, `remindAt` (must be in the future), `priority` (`LOW`/`MEDIUM`/`HIGH`), `personId`
 
 **Reminder update request:** `title`, `description`, `remindAt`, `priority`, `status` (`PENDING`/`COMPLETED`/`CANCELLED`)
 
-**Reminder response:** above + `id`, `ownerSubject`, `person` (full nested record), `createdAt`, `updatedAt`
+**Reminder response:** `id`, `title`, `description`, `remindAt`, `status`, `priority`, `person` (`id`, `firstName`, `lastName`, `email`), `createdAt`, `updatedAt`
 
 ## Running Tests
 
