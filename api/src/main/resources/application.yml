@@ -61,3 +61,12 @@ management:
   endpoint:
     health:
       show-details: never
+
+# ---- Tenancy ----
+# Set to false only in test config (application.yml under src/test/resources) to prevent
+# @WebMvcTest / @DataJpaTest slices from loading DefaultTenantInitializer (which needs a DB).
+# Do NOT disable this in the dev profile — DevTenantSeeder seeds the default tenant there.
+app:
+  tenancy:
+    default-tenant:
+      enabled: true

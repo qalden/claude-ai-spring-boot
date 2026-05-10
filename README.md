@@ -2,7 +2,31 @@
 
 A multi-module Spring Boot 3.4.4 REST API exposing CRUD operations on `Person` and `Reminder` resources, secured with JWT/OAuth2 via Keycloak, backed by PostgreSQL, and deployable locally on Kubernetes using Skaffold.
 
-**Version:** 1.0.11
+**Version:** 1.0.12
+
+### v1.0.12 — Fix dev profile 409 on every endpoint (C-DEV1)
+
+The `dev` profile was non-functional: `DefaultTenantInitializer` was gated on
+`spring.flyway.enabled=true`, which is false in dev. So the tenant filter never loaded,
+`TenantContextHolder` was always empty, and every business endpoint returned 409 Conflict.
+
+Two separate concerns were tangled onto `spring.flyway.enabled`:
+
+1. **Test-slice isolation** (`@WebMvcTest`, `@DataJpaTest`) — slices must not load the
+   initializer because they have no DB to query.
+2. **Dev-profile schema seeding** — dev disables Flyway (using Hibernate `create-drop`), so
+   V2's `INSERT INTO tenant` never ran and the default tenant row was absent.
+
+**Fix:**
+
+- `DefaultTenantInitializer` is now gated on `app.tenancy.default-tenant.enabled`
+  (`matchIfMissing=true`). The test `application.yml` sets this to `false` to protect slices.
+  The dev profile does not touch this property — the initializer loads normally in dev.
+- A new `DevTenantSeeder` (`@Profile("dev") CommandLineRunner`) seeds the default tenant
+  idempotently at startup. It runs before the `ApplicationReadyEvent` that the initializer
+  listens to, so the tenant is present when the initializer caches it.
+
+No schema changes. No new dependencies.
 
 ### v1.0.11 — Response DTOs (H1 — prerequisite for open-in-view: false)
 

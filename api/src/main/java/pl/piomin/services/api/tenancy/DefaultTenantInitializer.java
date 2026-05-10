@@ -26,11 +26,13 @@ import java.io.IOException;
  * Loads the "default" tenant once on startup (ApplicationReadyEvent) and sets it
  * into TenantContextHolder for every request, clearing it in a finally block.
  *
- * Disabled when spring.flyway.enabled=false (dev profile and tests) so that
- * @WebMvcTest / @DataJpaTest slices never attempt a DB lookup for the default tenant.
+ * Disabled when app.tenancy.default-tenant.enabled=false. The test application.yml
+ * sets this to false so that @WebMvcTest / @DataJpaTest slices never attempt a DB
+ * lookup for the default tenant. The dev profile does NOT disable this — instead
+ * DevTenantSeeder seeds the default tenant before this initializer's event fires.
  */
 @Configuration
-@ConditionalOnProperty(name = "spring.flyway.enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(name = "app.tenancy.default-tenant.enabled", havingValue = "true", matchIfMissing = true)
 public class DefaultTenantInitializer {
 
     private static final Logger log = LoggerFactory.getLogger(DefaultTenantInitializer.class);
