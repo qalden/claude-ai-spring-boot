@@ -2,6 +2,7 @@ package pl.piomin.services.api.tenancy;
 
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import pl.piomin.services.api.entity.Tenant;
+import pl.piomin.services.api.entity.TenantStatus;
 
 import java.lang.reflect.Field;
 
@@ -40,6 +41,23 @@ public final class TenantTestSupport {
     public static Tenant persistDefaultTenant(TestEntityManager entityManager) {
         Tenant tenant = new Tenant("default", "Default Tenant");
         entityManager.persistAndFlush(tenant);
+        return tenant;
+    }
+
+    /**
+     * Returns a transient Tenant with id forced and status forced to SUSPENDED. Used to
+     * exercise the C5 enforcement paths without exposing a domain mutation that has no
+     * production caller yet.
+     */
+    public static Tenant transientSuspendedTenantWithId(long id) {
+        Tenant tenant = transientTenantWithId(id);
+        try {
+            Field statusField = Tenant.class.getDeclaredField("status");
+            statusField.setAccessible(true);
+            statusField.set(tenant, TenantStatus.SUSPENDED);
+        } catch (NoSuchFieldException | IllegalAccessException e) {
+            throw new RuntimeException("Could not set Tenant status reflectively", e);
+        }
         return tenant;
     }
 }

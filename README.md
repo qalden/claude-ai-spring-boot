@@ -2,7 +2,40 @@
 
 A multi-module Spring Boot 3.4.4 REST API exposing CRUD operations on `Person` and `Reminder` resources, secured with JWT/OAuth2 via Keycloak, backed by PostgreSQL, and deployable locally on Kubernetes using Skaffold.
 
-**Version:** 1.0.9
+**Version:** 1.0.10
+
+### v1.0.10 — Five critical hardening fixes (review of v1.0.9)
+
+Defensive fixes from a code review of v1.0.9. No new features. Two new error paths are
+formalised: `DELETE /persons/{id}` returns **409** when reminders block the delete (C4),
+and the tenant filter returns **503** when the default tenant is missing or non-active
+(C2/C5). Both are abnormal conditions; the happy path is unchanged.
+
+- **Profile default removed (C1).** `application.yml` no longer sets
+  `spring.profiles.active: dev`. Base config is prod-safe (`ddl-auto: validate`, Flyway enabled);
+  the `dev` profile is now strictly opt-in via `SPRING_PROFILES_ACTIVE=dev`. Without this fix,
+  every environment loaded the dev profile by default, enabling `create-drop` schema management
+  in places where it must never run.
+- **Tenant filter fail-fast on null cache (C2).** `TenantFilter` now returns **503** with a
+  `application/problem+json` body when `cachedDefaultTenant` is null. Previously the filter
+  passed the request through with no tenant context, letting downstream code operate without
+  isolation. Defence-in-depth for any pre-`ApplicationReadyEvent` request window.
+- **Flyway clean disabled in every environment (C3).** `application.yml` pins
+  `spring.flyway.clean-disabled: true`. Recent Flyway releases default this to true, but pinning
+  it explicitly prevents an upgrade or accidental override from re-enabling the destructive
+  `clean` operation. `FlywayMigrationIntegrationTest#flywayClean_isDisabled` asserts the live
+  Flyway bean has the property set.
+- **`DELETE /persons/{id}` blocks when reminders reference the person (C4).** The service now
+  counts reminders for the target person (scoped by tenant, regardless of owner) and refuses
+  with a clear message: `Cannot delete person: N reminder(s) still reference it. Delete
+  reminders first.` Replaces the previous behaviour of relying on the database FK constraint
+  to surface a generic 409 with no actionable detail.
+- **Suspended default tenant refuses to start (C5).** `DefaultTenantInitializer` now throws on
+  startup if the loaded `default` tenant is not `ACTIVE`, so the app cannot serve requests with
+  a `SUSPENDED` tenant in cache. The filter has a matching defensive 503 path for any future
+  cache-refresh code that could land an invalid tenant after startup.
+
+No DB migration in this release. No POM dependency changes.
 
 ### v1.0.9 — Flyway upgrade safety and tenant JSON suppression (review fixes for v1.0.8)
 
@@ -68,11 +101,10 @@ Clients that relied on the previous array shape must be updated to read `content
   scoped to the authenticated user's `ownerSubject` across all pages.
 - **DDL-auto safety (M3 follow-up).** `application.yml` now defaults
   `spring.jpa.hibernate.ddl-auto: validate`. A stray production startup no longer wipes the
-  schema. The `dev` profile (`application-dev.yml`) overrides this to `create-drop` so local
-  development (`mvn spring-boot:run -pl api`) continues unchanged — `dev` is the default
-  active profile. In production (deploy with `--spring.profiles.active=prod` or omit `dev`),
-  `validate` is in effect and the schema must already exist (created via migration tool or
-  DBA script).
+  schema. The `dev` profile (`application-dev.yml`) overrides this to `create-drop` for local
+  development. The `dev` profile is **opt-in** — set `SPRING_PROFILES_ACTIVE=dev` (or pass
+  `--spring.profiles.active=dev`) when running locally. With no profile set, `validate` is in
+  effect and the schema must already exist (created via migration tool or DBA script).
 - **Actuator hardening (M2, preventative).** `application.yml` documents the safe
   `management.*` configuration to use when `spring-boot-starter-actuator` is later added
   (`health` and `info` only, no details). A dedicated `SecurityFilterChain` (Order 2) in
@@ -147,8 +179,12 @@ shape changes are noted explicitly.
 ```shell
 cp .env.example .env       # then edit .env and replace every placeholder
 docker compose --env-file .env up -d
-mvn spring-boot:run -pl api
+SPRING_PROFILES_ACTIVE=dev mvn spring-boot:run -pl api
 ```
+
+> The `dev` profile is **opt-in**. Without it, the api boots with prod-safe defaults
+> (`ddl-auto: validate`, Flyway enabled) and will fail to start unless the schema already
+> exists. Local devs should always set `SPRING_PROFILES_ACTIVE=dev`.
 
 API is available at `http://localhost:8080`.
 
@@ -190,7 +226,7 @@ authenticated user (JWT `sub`); a record owned by another user appears as **404*
 | GET | `/persons/{id}` | Get caller's person by ID (404 if not owned or not found) |
 | POST | `/persons` | Create person (201) — owner derived from JWT `sub` |
 | PUT | `/persons/{id}` | Update caller's person (404 if not owned or not found) |
-| DELETE | `/persons/{id}` | Delete caller's person (204, 404 if not owned or not found) |
+| DELETE | `/persons/{id}` | Delete caller's person (204; 404 if not owned or not found; **409** if reminders still reference it) |
 
 ### Reminder
 

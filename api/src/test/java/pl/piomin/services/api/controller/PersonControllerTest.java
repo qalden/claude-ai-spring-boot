@@ -277,4 +277,15 @@ class PersonControllerTest {
         mockMvc.perform(delete("/persons/1"))
             .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void delete_personHasReminders_returns409WithProblemDetail() throws Exception {
+        doThrow(new IllegalStateException("Cannot delete person: 2 reminder(s) still reference it. Delete reminders first."))
+            .when(personService).delete(SUBJECT_U1, 1L);
+
+        mockMvc.perform(delete("/persons/1").with(jwtAs(SUBJECT_U1)))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.title").value("Conflict"))
+            .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("2 reminder(s)")));
+    }
 }

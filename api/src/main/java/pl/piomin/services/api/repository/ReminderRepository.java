@@ -25,4 +25,12 @@ public interface ReminderRepository extends JpaRepository<Reminder, Long> {
 
     @EntityGraph(attributePaths = "person")
     Page<Reminder> findByPersonIdAndTenantIdAndOwnerSubject(Long personId, Long tenantId, String ownerSubject, Pageable pageable);
+
+    /**
+     * Counts every reminder referencing a person within a tenant, regardless of owner.
+     * Used to block person deletion when reminders still exist (C4 — block-with-409 semantics).
+     * Owner is intentionally not part of the predicate so the check stays correct if reminder
+     * sharing is ever added — any lingering reference must prevent the delete.
+     */
+    long countByPersonIdAndTenantId(Long personId, Long tenantId);
 }

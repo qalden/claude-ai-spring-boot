@@ -1,5 +1,6 @@
 package pl.piomin.services.api.migration;
 
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
@@ -61,6 +62,9 @@ class FlywayMigrationIntegrationTest {
     @Autowired
     private DataSource dataSource;
 
+    @Autowired
+    private Flyway flyway;
+
     @Test
     void allMigrations_applyCleanly_defaultTenantExists() {
         // The Spring context booted successfully — Flyway V1-V4 all applied
@@ -102,6 +106,15 @@ class FlywayMigrationIntegrationTest {
                  "WHERE conname = 'uk_person_tenant_owner_email'")) {
             assertThat(rs.next()).as("uk_person_tenant_owner_email constraint must exist").isTrue();
         }
+    }
+
+    @Test
+    void flywayClean_isDisabled() {
+        // Locks in C3: application.yml must keep `spring.flyway.clean-disabled: true` so a
+        // Flyway upgrade or accidental config change can never re-enable destructive cleans.
+        assertThat(flyway.getConfiguration().isCleanDisabled())
+            .as("flyway clean must be disabled in every environment")
+            .isTrue();
     }
 
     @Test

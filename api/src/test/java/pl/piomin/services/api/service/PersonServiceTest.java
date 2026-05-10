@@ -15,6 +15,7 @@ import pl.piomin.services.api.dto.PersonRequest;
 import pl.piomin.services.api.entity.Person;
 import pl.piomin.services.api.entity.Tenant;
 import pl.piomin.services.api.repository.PersonRepository;
+import pl.piomin.services.api.repository.ReminderRepository;
 import pl.piomin.services.api.tenancy.TenantContextHolder;
 import pl.piomin.services.api.tenancy.TenantTestSupport;
 
@@ -36,6 +37,9 @@ class PersonServiceTest {
 
     @Mock
     private PersonRepository repository;
+
+    @Mock
+    private ReminderRepository reminderRepository;
 
     @InjectMocks
     private PersonService service;
@@ -186,5 +190,27 @@ class PersonServiceTest {
         when(repository.findByIdAndTenantIdAndOwnerSubject(99L, TENANT_ID, OWNER)).thenReturn(Optional.empty());
 
         assertThrows(NoSuchElementException.class, () -> service.delete(OWNER, 99L));
+    }
+
+    @Test
+    void delete_personHasReminders_throwsAndDoesNotDelete() {
+        Person p = new Person(tenant, OWNER, "A", "B", "a@b.com");
+        when(repository.findByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OWNER)).thenReturn(Optional.of(p));
+        when(reminderRepository.countByPersonIdAndTenantId(p.getId(), TENANT_ID)).thenReturn(3L);
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class, () -> service.delete(OWNER, 1L));
+        assertThat(ex.getMessage()).contains("3 reminder(s)");
+        verify(repository, never()).deleteById(any());
+    }
+
+    @Test
+    void delete_personHasNoReminders_deletesPerson() {
+        Person p = new Person(tenant, OWNER, "A", "B", "a@b.com");
+        when(repository.findByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OWNER)).thenReturn(Optional.of(p));
+        when(reminderRepository.countByPersonIdAndTenantId(p.getId(), TENANT_ID)).thenReturn(0L);
+
+        service.delete(OWNER, 1L);
+
+        verify(repository).deleteById(1L);
     }
 }

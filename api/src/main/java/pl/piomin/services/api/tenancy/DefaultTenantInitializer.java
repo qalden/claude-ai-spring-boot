@@ -13,8 +13,11 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.Ordered;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.web.filter.OncePerRequestFilter;
 import pl.piomin.services.api.entity.Tenant;
+import pl.piomin.services.api.entity.TenantStatus;
 import pl.piomin.services.api.repository.TenantRepository;
 
 import java.io.IOException;
@@ -41,10 +44,15 @@ public class DefaultTenantInitializer {
 
     @EventListener(ApplicationReadyEvent.class)
     public void onApplicationReady() {
-        cachedDefaultTenant = tenantRepository.findBySlug("default")
+        Tenant tenant = tenantRepository.findBySlug("default")
             .orElseThrow(() -> new IllegalStateException(
                 "Default tenant not found — ensure V2 migration has run"));
-        log.info("Default tenant loaded: id={}, slug={}", cachedDefaultTenant.getId(), cachedDefaultTenant.getSlug());
+        if (tenant.getStatus() != TenantStatus.ACTIVE) {
+            throw new IllegalStateException(
+                "Default tenant is not ACTIVE (status=" + tenant.getStatus() + ") — refusing to start");
+        }
+        cachedDefaultTenant = tenant;
+        log.info("Default tenant loaded: id={}, slug={}", tenant.getId(), tenant.getSlug());
     }
 
     @Bean
@@ -78,13 +86,27 @@ public class DefaultTenantInitializer {
                                         FilterChain chain) throws ServletException, IOException {
             try {
                 Tenant tenant = cachedDefaultTenant;
-                if (tenant != null) {
-                    TenantContextHolder.setCurrent(tenant);
+                // Fail-fast: a missing or non-ACTIVE cached tenant means downstream code would run
+                // without isolation, so refuse the request rather than silently passing through.
+                // Startup throws on missing/non-ACTIVE default tenant (see onApplicationReady), so
+                // this branch is normally unreachable — defence-in-depth against pre-ready requests
+                // or any future cache-refresh path that could land an invalid tenant here.
+                if (tenant == null || tenant.getStatus() != TenantStatus.ACTIVE) {
+                    writeServiceUnavailable(response);
+                    return;
                 }
+                TenantContextHolder.setCurrent(tenant);
                 chain.doFilter(request, response);
             } finally {
                 TenantContextHolder.clear();
             }
+        }
+
+        private void writeServiceUnavailable(HttpServletResponse response) throws IOException {
+            response.setStatus(HttpStatus.SERVICE_UNAVAILABLE.value());
+            response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+            response.getWriter().write(
+                "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503}");
         }
     }
 }

@@ -8,6 +8,7 @@ import pl.piomin.services.api.dto.PersonRequest;
 import pl.piomin.services.api.entity.Person;
 import pl.piomin.services.api.entity.Tenant;
 import pl.piomin.services.api.repository.PersonRepository;
+import pl.piomin.services.api.repository.ReminderRepository;
 import pl.piomin.services.api.tenancy.TenantContextHolder;
 
 import java.util.List;
@@ -18,9 +19,11 @@ import java.util.NoSuchElementException;
 public class PersonService {
 
     private final PersonRepository repository;
+    private final ReminderRepository reminderRepository;
 
-    public PersonService(PersonRepository repository) {
+    public PersonService(PersonRepository repository, ReminderRepository reminderRepository) {
         this.repository = repository;
+        this.reminderRepository = reminderRepository;
     }
 
     public List<Person> findAll(String ownerSubject) {
@@ -65,7 +68,12 @@ public class PersonService {
 
     @Transactional
     public void delete(String ownerSubject, Long id) {
-        findById(ownerSubject, id);
+        Person person = findById(ownerSubject, id);
+        long reminderCount = reminderRepository.countByPersonIdAndTenantId(person.getId(), person.getTenant().getId());
+        if (reminderCount > 0) {
+            throw new IllegalStateException(
+                "Cannot delete person: " + reminderCount + " reminder(s) still reference it. Delete reminders first.");
+        }
         repository.deleteById(id);
     }
 }

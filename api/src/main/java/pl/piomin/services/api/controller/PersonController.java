@@ -78,7 +78,8 @@ public class PersonController {
     @Operation(summary = "Delete a person owned by the authenticated user")
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "Person deleted"),
-        @ApiResponse(responseCode = "404", description = "Person not found")
+        @ApiResponse(responseCode = "404", description = "Person not found"),
+        @ApiResponse(responseCode = "409", description = "Person has reminders referencing it; delete reminders first")
     })
     public void delete(@PathVariable Long id, JwtAuthenticationToken auth) {
         service.delete(auth.getName(), id);
