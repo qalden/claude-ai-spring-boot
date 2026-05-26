@@ -1,6 +1,12 @@
 {
   "realm": "spring-boot",
   "enabled": true,
+  "bruteForceProtected": true,
+  "failureFactor": 30,
+  "maxDeltaTimeSeconds": 900,
+  "minQuickLoginWaitSeconds": 60,
+  "permanentLockout": false,
+  "waitIncrementSeconds": 60,
   "registrationAllowed": false,
   "clients": [
     {
