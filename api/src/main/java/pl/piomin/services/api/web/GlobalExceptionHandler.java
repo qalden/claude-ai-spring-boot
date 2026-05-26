@@ -59,12 +59,14 @@ public class GlobalExceptionHandler {
      * Handles state-machine violations on Reminder transitions (e.g. rescheduling a completed
      * reminder). HTTP 422 Unprocessable Content: the request is valid JSON but rejected by the
      * domain model — distinct from a resource conflict (409).
+     * Does NOT echo the internal exception message to prevent information disclosure.
      */
     @ExceptionHandler(ReminderStateException.class)
-    public ProblemDetail handleReminderState(ReminderStateException ex) {
-        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
-        pd.setTitle("Unprocessable Content");
-        return pd;
+    public ProblemDetail handleReminderStateException(ReminderStateException ex) {
+        ProblemDetail detail = ProblemDetail.forStatus(HttpStatus.UNPROCESSABLE_ENTITY);
+        detail.setDetail("Reminder state transition not allowed");
+        detail.setProperty("error_id", "REMINDER_STATE_ERROR");
+        return detail;
     }
 
     /**
