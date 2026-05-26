@@ -89,8 +89,8 @@ public class ReminderService {
 
     @Transactional
     public void delete(String ownerSubject, Long id) {
-        findById(ownerSubject, id);
-        repository.deleteById(id);
+        Reminder reminder = findById(ownerSubject, id);
+        repository.deleteByIdAndTenantIdAndOwnerSubject(id, reminder.getTenant().getId(), ownerSubject);
     }
 
     private void applyStatusTransition(Reminder existing, ReminderStatus target) {
