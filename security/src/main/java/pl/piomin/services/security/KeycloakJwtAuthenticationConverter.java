@@ -29,6 +29,7 @@ public class KeycloakJwtAuthenticationConverter implements Converter<Jwt, Abstra
 
     @Override
     public AbstractAuthenticationToken convert(Jwt jwt) {
+        JwtAudienceValidator.validate(jwt);
         Collection<GrantedAuthority> authorities = new HashSet<>();
         Collection<GrantedAuthority> scopes = scopesConverter.convert(jwt);
         if (scopes != null) {
