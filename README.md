@@ -4,7 +4,31 @@ A multi-module Spring Boot 3.4.4 REST API exposing CRUD operations on `Person` a
 
 **Version:** 1.0.13
 
-### v1.0.13 — Six high-band findings (review of v1.0.12)
+### v1.0.13 — Code review findings addressed (review of pr-1 branch)
+
+Security hardening, correctness fixes, and code quality improvements across HIGH, MEDIUM, and LOW priority findings from the pr-1 code review. No new features; no client-visible API changes (except HTTP 422 replacing 409 for Reminder state-machine violations).
+
+**HIGH priority**
+
+- **H1 (multi-tenancy delete isolation):** `PersonService.delete` now calls `countByPersonIdAndTenantIdAndOwnerSubject` (owner-scoped) instead of the owner-agnostic `countByPersonIdAndTenantId`. A user's delete can no longer be blocked by another user's reminders, and the count is no longer disclosed to callers who do not own those reminders.
+- **H2 (@CurrentUser fails closed):** `CurrentUserArgumentResolver.resolveArgument` now throws `AuthenticationCredentialsNotFoundException` instead of returning `null` when no authenticated principal is present. Defence-in-depth against misconfigured security; in production the filter chain enforces auth before any controller is reached.
+- **H3 (missing reminder.person_id index):** Added `V5__add_reminder_person_index.sql` — `CREATE INDEX idx_reminder_person_id ON reminder(person_id)`. Fixes full table scans on `findByPersonId`, `countByPersonIdAndTenantIdAndOwnerSubject`, and the PostgreSQL FK check on person `DELETE`.
+
+**MEDIUM priority**
+
+- **M1 (redundant save() removed):** `PersonService.update` and `ReminderService.update` no longer call `repository.save()` on managed entities. JPA dirty checking handles persistence automatically inside a `@Transactional` method.
+- **M2 (N+1 query pattern retained with justification):** `ReminderService.findByPersonId` retains the `existsByIdAndTenantIdAndOwnerSubject` pre-check to return a distinct HTTP 404 for "person not found" vs "no reminders". Two queries are intentional here.
+- **M3 (HTTP status mapping):** Introduced `ReminderStateException` for state-machine violations. `ReminderService.update` now wraps domain-level `IllegalStateException` as `ReminderStateException`. `GlobalExceptionHandler` maps `ReminderStateException` → 422 Unprocessable Content and retains `IllegalStateException` → 409 for the resource-conflict delete-guard path.
+- **M4 (request body size limit):** Added `server.tomcat.max-http-form-post-size`, `server.tomcat.max-swallow-size`, and `spring.servlet.multipart` limits to `application.yml`.
+- **M5 (dead methods removed):** Removed unbounded `findAll(String)` from `PersonService` and `ReminderService`, and removed the non-paginated list variant `findByPersonId(String, Long)` from `ReminderService`. Controllers always used the paginated variants.
+
+**LOW priority**
+
+- **L1 (duplicate capPageSize):** Extracted to `PageUtils.capPageSize()` in the controller package; `PersonController` and `ReminderController` delegate to it.
+- **L4 (Objects.hash(id) replaced):** Both `Person` and `Reminder` use `id.hashCode()` directly instead of `Objects.hash(id)` (which creates a wrapper array on every call).
+- **L5 (TenantFilter path matching):** `shouldNotFilter` uses `request.getServletPath()` instead of `request.getRequestURI()`. Servlet path is already stripped of context-path and is not URL-encoded, making prefix matching reliable for any deployment context.
+
+### v1.0.13 (prior entry) — Six high-band findings (review of v1.0.12)
 
 Defensive hardening pass from a code review of v1.0.12. No new features; no DB migration;
 no client-visible API changes. All six findings from the review have been addressed.

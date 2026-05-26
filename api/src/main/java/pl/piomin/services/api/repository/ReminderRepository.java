@@ -27,10 +27,10 @@ public interface ReminderRepository extends JpaRepository<Reminder, Long> {
     Page<Reminder> findByPersonIdAndTenantIdAndOwnerSubject(Long personId, Long tenantId, String ownerSubject, Pageable pageable);
 
     /**
-     * Counts every reminder referencing a person within a tenant, regardless of owner.
-     * Used to block person deletion when reminders still exist (C4 — block-with-409 semantics).
-     * Owner is intentionally not part of the predicate so the check stays correct if reminder
-     * sharing is ever added — any lingering reference must prevent the delete.
+     * Counts reminders referencing a person within a tenant and owned by the requesting subject.
+     * Used to block person deletion when the caller's reminders still exist (block-with-409 semantics).
+     * Scoping by ownerSubject prevents user B's reminders from blocking user A's delete and
+     * avoids disclosing the existence of records owned by other users.
      */
-    long countByPersonIdAndTenantId(Long personId, Long tenantId);
+    long countByPersonIdAndTenantIdAndOwnerSubject(Long personId, Long tenantId, String ownerSubject);
 }

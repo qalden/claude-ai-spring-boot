@@ -11,7 +11,6 @@ import pl.piomin.services.api.repository.PersonRepository;
 import pl.piomin.services.api.repository.ReminderRepository;
 import pl.piomin.services.api.tenancy.TenantContextHolder;
 
-import java.util.List;
 import java.util.NoSuchElementException;
 
 @Service
@@ -24,11 +23,6 @@ public class PersonService {
     public PersonService(PersonRepository repository, ReminderRepository reminderRepository) {
         this.repository = repository;
         this.reminderRepository = reminderRepository;
-    }
-
-    public List<Person> findAll(String ownerSubject) {
-        Tenant tenant = TenantContextHolder.getCurrentOrThrow();
-        return repository.findAllByTenantIdAndOwnerSubject(tenant.getId(), ownerSubject);
     }
 
     public Page<Person> findAll(String ownerSubject, Pageable pageable) {
@@ -63,13 +57,15 @@ public class PersonService {
         if (request.hasAddress()) {
             existing.updateAddress(request.street(), request.city(), request.country(), request.zipCode());
         }
-        return repository.save(existing);
+        // Dirty checking by JPA — no explicit save() needed for managed entities
+        return existing;
     }
 
     @Transactional
     public void delete(String ownerSubject, Long id) {
         Person person = findById(ownerSubject, id);
-        long reminderCount = reminderRepository.countByPersonIdAndTenantId(person.getId(), person.getTenant().getId());
+        long reminderCount = reminderRepository.countByPersonIdAndTenantIdAndOwnerSubject(
+            person.getId(), person.getTenant().getId(), ownerSubject);
         if (reminderCount > 0) {
             throw new IllegalStateException(
                 "Cannot delete person: " + reminderCount + " reminder(s) still reference it. Delete reminders first.");

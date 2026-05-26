@@ -1,6 +1,7 @@
 package pl.piomin.services.api.security;
 
 import org.springframework.core.MethodParameter;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.support.WebDataBinderFactory;
@@ -12,10 +13,10 @@ import org.springframework.web.method.support.ModelAndViewContainer;
  * Resolves {@code @CurrentUser String} parameters in controller methods by reading
  * {@code Authentication.getName()} from the {@link SecurityContextHolder}.
  *
- * <p>Returns {@code null} when no authentication is present. In practice the security
- * filter chain enforces authentication before any mapped controller path is reached, so
- * the null case only arises in tests that exercise unauthenticated paths — those tests
- * should not hit controller logic and therefore never receive this parameter.
+ * <p>Fails closed: throws {@link AuthenticationCredentialsNotFoundException} when no valid
+ * authentication is present, rather than returning null. The security filter chain enforces
+ * authentication before any mapped controller path is reached, so in practice this exception
+ * path is defence-in-depth against misconfigured security or test code that bypasses filters.
  */
 public class CurrentUserArgumentResolver implements HandlerMethodArgumentResolver {
 
@@ -32,7 +33,8 @@ public class CurrentUserArgumentResolver implements HandlerMethodArgumentResolve
                                   WebDataBinderFactory binderFactory) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated()) {
-            return null;
+            throw new AuthenticationCredentialsNotFoundException(
+                "No authenticated principal present — request must be authenticated before reaching controller");
         }
         return auth.getName();
     }

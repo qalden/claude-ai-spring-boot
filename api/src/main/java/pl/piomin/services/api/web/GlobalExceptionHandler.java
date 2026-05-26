@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -54,10 +55,33 @@ public class GlobalExceptionHandler {
         return pd;
     }
 
+    /**
+     * Handles state-machine violations on Reminder transitions (e.g. rescheduling a completed
+     * reminder). HTTP 422 Unprocessable Content: the request is valid JSON but rejected by the
+     * domain model — distinct from a resource conflict (409).
+     */
+    @ExceptionHandler(ReminderStateException.class)
+    public ProblemDetail handleReminderState(ReminderStateException ex) {
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+        pd.setTitle("Unprocessable Content");
+        return pd;
+    }
+
+    /**
+     * Handles resource-conflict conditions (e.g. deleting a Person that still has reminders).
+     * HTTP 409 Conflict: the state of the server-side resource prevents fulfilling the request.
+     */
     @ExceptionHandler(IllegalStateException.class)
     public ProblemDetail handleIllegalState(IllegalStateException ex) {
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
         pd.setTitle("Conflict");
+        return pd;
+    }
+
+    @ExceptionHandler(AuthenticationCredentialsNotFoundException.class)
+    public ProblemDetail handleMissingCredentials(AuthenticationCredentialsNotFoundException ex) {
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Authentication required");
+        pd.setTitle("Unauthorized");
         return pd;
     }
 

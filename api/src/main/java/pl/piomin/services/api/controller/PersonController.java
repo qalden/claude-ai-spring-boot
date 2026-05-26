@@ -6,7 +6,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springdoc.core.annotations.ParameterObject;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
@@ -22,8 +21,6 @@ import pl.piomin.services.api.service.PersonService;
 @Tag(name = "Person", description = "Person management API")
 public class PersonController {
 
-    static final int MAX_PAGE_SIZE = 100;
-
     private final PersonService service;
 
     public PersonController(PersonService service) {
@@ -36,7 +33,7 @@ public class PersonController {
     public PageResponse<PersonResponse> findAll(
             @ParameterObject @PageableDefault(size = 20) Pageable pageable,
             @CurrentUser String userId) {
-        Pageable capped = capPageSize(pageable);
+        Pageable capped = PageUtils.capPageSize(pageable);
         return PageResponse.from(service.findAll(userId, capped).map(PersonResponse::from));
     }
 
@@ -85,10 +82,4 @@ public class PersonController {
         service.delete(userId, id);
     }
 
-    private static Pageable capPageSize(Pageable pageable) {
-        if (pageable.getPageSize() <= MAX_PAGE_SIZE) {
-            return pageable;
-        }
-        return PageRequest.of(pageable.getPageNumber(), MAX_PAGE_SIZE, pageable.getSort());
-    }
 }

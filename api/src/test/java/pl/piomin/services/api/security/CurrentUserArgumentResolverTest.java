@@ -3,6 +3,7 @@ package pl.piomin.services.api.security;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.MethodParameter;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -10,13 +11,14 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Unit tests for {@link CurrentUserArgumentResolver}.
  *
  * Positive path: authentication present in SecurityContextHolder → returns principal name.
- * Negative path: no authentication → returns null (security filter chain prevents this in
- * production; null indicates an unauthenticated context, e.g. a pre-auth request window).
+ * Negative path: no authentication or not-authenticated → throws AuthenticationCredentialsNotFoundException
+ * (fail-closed semantics; the security filter chain prevents this in production).
  */
 class CurrentUserArgumentResolverTest {
 
@@ -51,7 +53,8 @@ class CurrentUserArgumentResolverTest {
 
     @Test
     void resolveArgument_authPresent_returnsPrincipalName() throws Exception {
-        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken("alice", null, new ArrayList<>());
+        UsernamePasswordAuthenticationToken auth =
+            new UsernamePasswordAuthenticationToken("alice", null, new ArrayList<>());
         SecurityContextHolder.getContext().setAuthentication(auth);
 
         MethodParameter param = methodParam("annotatedStringParam", String.class);
@@ -61,18 +64,17 @@ class CurrentUserArgumentResolverTest {
     }
 
     @Test
-    void resolveArgument_noAuthentication_returnsNull() throws Exception {
+    void resolveArgument_noAuthentication_throwsAuthenticationCredentialsNotFoundException() throws Exception {
         // SecurityContextHolder has no authentication set (cleared in @AfterEach)
         MethodParameter param = methodParam("annotatedStringParam", String.class);
-        Object result = resolver.resolveArgument(param, null, null, null);
 
-        assertThat(result).isNull();
+        assertThatThrownBy(() -> resolver.resolveArgument(param, null, null, null))
+            .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
     }
 
     @Test
-    void resolveArgument_anonymousAuthentication_returnsNull() throws Exception {
-        // Anonymous authentication has isAuthenticated() == false when using
-        // AnonymousAuthenticationToken; simulate with a non-authenticated token.
+    void resolveArgument_notAuthenticatedToken_throwsAuthenticationCredentialsNotFoundException() throws Exception {
+        // Simulate a token that reports isAuthenticated() == false
         SecurityContextHolder.getContext().setAuthentication(
             new UsernamePasswordAuthenticationToken(null, null) {
                 @Override
@@ -82,9 +84,9 @@ class CurrentUserArgumentResolverTest {
             });
 
         MethodParameter param = methodParam("annotatedStringParam", String.class);
-        Object result = resolver.resolveArgument(param, null, null, null);
 
-        assertThat(result).isNull();
+        assertThatThrownBy(() -> resolver.resolveArgument(param, null, null, null))
+            .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
     }
 
     // ---- helpers ----------------------------------------------------------

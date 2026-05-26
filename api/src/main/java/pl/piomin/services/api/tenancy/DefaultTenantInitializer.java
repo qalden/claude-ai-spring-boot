@@ -73,7 +73,10 @@ public class DefaultTenantInitializer {
 
         @Override
         protected boolean shouldNotFilter(HttpServletRequest request) {
-            String path = request.getRequestURI();
+            // getServletPath() returns the path after context-path stripping, which is what
+            // Spring MVC pattern matching uses. getRequestURI() includes the context-path and
+            // can also be URL-encoded, both of which break prefix matching for deployed apps.
+            String path = request.getServletPath();
             for (String prefix : EXCLUDED_PREFIXES) {
                 if (path.startsWith(prefix)) {
                     return true;

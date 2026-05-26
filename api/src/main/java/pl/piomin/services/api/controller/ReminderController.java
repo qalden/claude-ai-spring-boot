@@ -6,7 +6,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springdoc.core.annotations.ParameterObject;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
@@ -23,8 +22,6 @@ import pl.piomin.services.api.service.ReminderService;
 @Tag(name = "Reminder", description = "Reminder management API")
 public class ReminderController {
 
-    static final int MAX_PAGE_SIZE = 100;
-
     private final ReminderService service;
 
     public ReminderController(ReminderService service) {
@@ -37,7 +34,7 @@ public class ReminderController {
     public PageResponse<ReminderResponse> findAll(
             @ParameterObject @PageableDefault(size = 20) Pageable pageable,
             @CurrentUser String userId) {
-        Pageable capped = capPageSize(pageable);
+        Pageable capped = PageUtils.capPageSize(pageable);
         return PageResponse.from(service.findAll(userId, capped).map(ReminderResponse::from));
     }
 
@@ -61,7 +58,7 @@ public class ReminderController {
             @RequestParam Long personId,
             @ParameterObject @PageableDefault(size = 20) Pageable pageable,
             @CurrentUser String userId) {
-        Pageable capped = capPageSize(pageable);
+        Pageable capped = PageUtils.capPageSize(pageable);
         return PageResponse.from(service.findByPersonId(userId, personId, capped).map(ReminderResponse::from));
     }
 
@@ -82,7 +79,8 @@ public class ReminderController {
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Reminder updated"),
         @ApiResponse(responseCode = "400", description = "Invalid input"),
-        @ApiResponse(responseCode = "404", description = "Reminder not found")
+        @ApiResponse(responseCode = "404", description = "Reminder not found"),
+        @ApiResponse(responseCode = "422", description = "Invalid state-machine transition (e.g. reverting to PENDING)")
     })
     public ReminderResponse update(@PathVariable Long id, @Valid @RequestBody ReminderUpdateRequest request,
                            @CurrentUser String userId) {
@@ -100,10 +98,4 @@ public class ReminderController {
         service.delete(userId, id);
     }
 
-    private static Pageable capPageSize(Pageable pageable) {
-        if (pageable.getPageSize() <= MAX_PAGE_SIZE) {
-            return pageable;
-        }
-        return PageRequest.of(pageable.getPageNumber(), MAX_PAGE_SIZE, pageable.getSort());
-    }
 }

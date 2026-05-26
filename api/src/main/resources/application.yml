@@ -43,11 +43,21 @@ spring:
 
 server:
   port: 8080
+  tomcat:
+    # Limit request body to 256 KB. No endpoint accepts large payloads; this guards against
+    # accidental or malicious oversized bodies consuming server resources.
+    max-http-form-post-size: 256KB
+    max-swallow-size: 256KB
   error:
     include-message: never
     include-stacktrace: never
     include-binding-errors: never
     include-exception: false
+
+spring.servlet.multipart:
+  # Multipart is not used by this API; keep limits tight.
+  max-file-size: 1KB
+  max-request-size: 64KB
 
 # ---- Actuator hardening (wire before adding spring-boot-starter-actuator) ----
 # When actuator is added to the classpath, these settings limit exposure to safe endpoints only.

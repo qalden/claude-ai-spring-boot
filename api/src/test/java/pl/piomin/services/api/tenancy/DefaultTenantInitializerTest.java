@@ -130,8 +130,11 @@ class DefaultTenantInitializerTest {
         AtomicReference<Tenant> seenDuringChain = new AtomicReference<>();
         FilterChain chain = (req, resp) -> seenDuringChain.set(TenantContextHolder.getCurrent());
 
-        getFilter(initializer).doFilter(
-            new MockHttpServletRequest("GET", "/actuator/health"), new MockHttpServletResponse(), chain);
+        // MockHttpServletRequest sets requestURI from the constructor but leaves servletPath empty;
+        // in a real servlet container servletPath is always set, so we set it explicitly here.
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/actuator/health");
+        request.setServletPath("/actuator/health");
+        getFilter(initializer).doFilter(request, new MockHttpServletResponse(), chain);
 
         assertThat(seenDuringChain.get()).isNull();
     }
