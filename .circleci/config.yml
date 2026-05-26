@@ -45,6 +45,20 @@ jobs:
             curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
             # Scan the build base image for vulnerabilities
             /usr/local/bin/trivy image --exit-code 1 --severity CRITICAL,HIGH maven:3.9-eclipse-temurin-21
+      - run:
+          name: Detect Secrets
+          command: |
+            pip install detect-secrets
+            # Scan all files except common exclusions
+            detect-secrets scan --all-files --force-use-all-plugins . \
+              --exclude-files '(^\.git|\.env\.local|node_modules|target|build)' \
+              > .secrets.baseline || true
+            # Fail if any secrets detected
+            if ! detect-secrets audit .secrets.baseline 2>&1 | grep -q "No secrets"; then
+              echo "ERROR: Secrets detected in repository"
+              detect-secrets audit .secrets.baseline
+              exit 1
+            fi
       - save_cache:
           paths:
             - ~/.m2
