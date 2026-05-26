@@ -34,6 +34,7 @@ public class ReminderController {
     public PageResponse<ReminderResponse> findAll(
             @ParameterObject @PageableDefault(size = 20) Pageable pageable,
             @CurrentUser String userId) {
+        pageable = PageUtils.capAndValidateSortFields(pageable, PageUtils.ALLOWED_REMINDER_SORT_FIELDS);
         Pageable capped = PageUtils.capPageSize(pageable);
         return PageResponse.from(service.findAll(userId, capped).map(ReminderResponse::from));
     }
