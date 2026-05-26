@@ -133,7 +133,7 @@ class GlobalExceptionHandlerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"firstName\":\"a\",\"lastName\":\"b\",\"email\":\"a@b.com\"}"))
             .andExpect(status().isUnprocessableEntity())
-            .andExpect(jsonPath("$.title").value("Unprocessable Content"))
+            .andExpect(jsonPath("$.title").value("Unprocessable Entity"))
             .andExpect(jsonPath("$.status").value(422));
     }
 

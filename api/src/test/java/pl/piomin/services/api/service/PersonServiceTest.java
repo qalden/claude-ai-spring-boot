@@ -161,13 +161,13 @@ class PersonServiceTest {
     }
 
     @Test
-    void delete_correctOwner_callsDeleteById() {
+    void delete_correctOwner_callsDeleteByIdAndTenantIdAndOwnerSubject() {
         Person p = new Person(tenant, OWNER, "A", "B", "a@b.com");
         when(repository.findByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OWNER)).thenReturn(Optional.of(p));
 
         service.delete(OWNER, 1L);
 
-        verify(repository).deleteById(1L);
+        verify(repository).deleteByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OWNER);
     }
 
     @Test
@@ -204,7 +204,7 @@ class PersonServiceTest {
 
         service.delete(OWNER, 1L);
 
-        verify(repository).deleteById(1L);
+        verify(repository).deleteByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OWNER);
     }
 
     @Test
@@ -218,7 +218,7 @@ class PersonServiceTest {
 
         service.delete(OWNER, 1L);
 
-        verify(repository).deleteById(1L);
+        verify(repository).deleteByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OWNER);
         // Verify it used the owner-scoped query, not an owner-agnostic one
         verify(reminderRepository).countByPersonIdAndTenantIdAndOwnerSubject(p.getId(), TENANT_ID, OWNER);
     }

@@ -241,14 +241,14 @@ class ReminderServiceTest {
     }
 
     @Test
-    void delete_correctOwner_callsDeleteById() {
+    void delete_correctOwner_callsDeleteByIdAndTenantIdAndOwnerSubject() {
         Person owner = new Person(tenant, OWNER, "A", "B", "a@b.com");
         Reminder r = new Reminder(tenant, OWNER, "t", LocalDateTime.now().plusDays(1), owner);
         when(repository.findByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OWNER)).thenReturn(Optional.of(r));
 
         service.delete(OWNER, 1L);
 
-        verify(repository).deleteById(1L);
+        verify(repository).deleteByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OWNER);
     }
 
     @Test
