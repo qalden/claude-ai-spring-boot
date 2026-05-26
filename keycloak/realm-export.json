@@ -11,7 +11,11 @@
       "directAccessGrantsEnabled": true,
       "standardFlowEnabled": true,
       "serviceAccountsEnabled": false,
-      "redirectUris": ["*"]
+      "redirectUris": [
+        "http://localhost:8080/*",
+        "http://localhost:8081/*",
+        "http://localhost:8080/swagger-ui/oauth2-redirect.html"
+      ]
     }
   ],
   "users": [

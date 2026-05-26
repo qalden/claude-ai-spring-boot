@@ -2,8 +2,11 @@ version: 2.1
 
 jobs:
   build:
-    docker:
-      - image: cimg/openjdk:21.0
+    # machine executor provides a full Docker daemon, which is required for Testcontainers
+    # (FlywayMigrationIntegrationTest spins up a real Postgres container).
+    machine:
+      image: ubuntu-2204:current
+      docker_layer_caching: true
     steps:
       - checkout
       - restore_cache:
@@ -11,8 +14,17 @@ jobs:
             - maven-{{ checksum "pom.xml" }}-{{ checksum "security/pom.xml" }}-{{ checksum "api/pom.xml" }}
             - maven-
       - run:
-          name: Build and Test
+          name: Install Java 21
+          command: |
+            sudo apt-get update -q
+            sudo apt-get install -y -q openjdk-21-jdk
+            echo 'export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64' >> "$BASH_ENV"
+            echo 'export PATH=$JAVA_HOME/bin:$PATH' >> "$BASH_ENV"
+      - run:
+          name: Build and Test (includes Testcontainers against real Postgres)
           command: mvn verify
+          environment:
+            JAVA_HOME: /usr/lib/jvm/java-21-openjdk-amd64
       - save_cache:
           paths:
             - ~/.m2

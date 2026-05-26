@@ -10,12 +10,12 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
 import pl.piomin.services.api.dto.PageResponse;
 import pl.piomin.services.api.dto.ReminderCreateRequest;
 import pl.piomin.services.api.dto.ReminderResponse;
 import pl.piomin.services.api.dto.ReminderUpdateRequest;
+import pl.piomin.services.api.security.CurrentUser;
 import pl.piomin.services.api.service.ReminderService;
 
 @RestController
@@ -36,9 +36,9 @@ public class ReminderController {
     @ApiResponse(responseCode = "200", description = "Success")
     public PageResponse<ReminderResponse> findAll(
             @ParameterObject @PageableDefault(size = 20) Pageable pageable,
-            JwtAuthenticationToken auth) {
+            @CurrentUser String userId) {
         Pageable capped = capPageSize(pageable);
-        return PageResponse.from(service.findAll(auth.getName(), capped).map(ReminderResponse::from));
+        return PageResponse.from(service.findAll(userId, capped).map(ReminderResponse::from));
     }
 
     @GetMapping("/{id}")
@@ -47,8 +47,8 @@ public class ReminderController {
         @ApiResponse(responseCode = "200", description = "Reminder found"),
         @ApiResponse(responseCode = "404", description = "Reminder not found")
     })
-    public ReminderResponse findById(@PathVariable Long id, JwtAuthenticationToken auth) {
-        return ReminderResponse.from(service.findById(auth.getName(), id));
+    public ReminderResponse findById(@PathVariable Long id, @CurrentUser String userId) {
+        return ReminderResponse.from(service.findById(userId, id));
     }
 
     @GetMapping(params = "personId")
@@ -60,9 +60,9 @@ public class ReminderController {
     public PageResponse<ReminderResponse> findByPerson(
             @RequestParam Long personId,
             @ParameterObject @PageableDefault(size = 20) Pageable pageable,
-            JwtAuthenticationToken auth) {
+            @CurrentUser String userId) {
         Pageable capped = capPageSize(pageable);
-        return PageResponse.from(service.findByPersonId(auth.getName(), personId, capped).map(ReminderResponse::from));
+        return PageResponse.from(service.findByPersonId(userId, personId, capped).map(ReminderResponse::from));
     }
 
     @PostMapping
@@ -73,8 +73,8 @@ public class ReminderController {
         @ApiResponse(responseCode = "400", description = "Invalid input"),
         @ApiResponse(responseCode = "404", description = "Referenced person not found")
     })
-    public ReminderResponse create(@Valid @RequestBody ReminderCreateRequest request, JwtAuthenticationToken auth) {
-        return ReminderResponse.from(service.create(auth.getName(), request));
+    public ReminderResponse create(@Valid @RequestBody ReminderCreateRequest request, @CurrentUser String userId) {
+        return ReminderResponse.from(service.create(userId, request));
     }
 
     @PutMapping("/{id}")
@@ -85,8 +85,8 @@ public class ReminderController {
         @ApiResponse(responseCode = "404", description = "Reminder not found")
     })
     public ReminderResponse update(@PathVariable Long id, @Valid @RequestBody ReminderUpdateRequest request,
-                           JwtAuthenticationToken auth) {
-        return ReminderResponse.from(service.update(auth.getName(), id, request));
+                           @CurrentUser String userId) {
+        return ReminderResponse.from(service.update(userId, id, request));
     }
 
     @DeleteMapping("/{id}")
@@ -96,8 +96,8 @@ public class ReminderController {
         @ApiResponse(responseCode = "204", description = "Reminder deleted"),
         @ApiResponse(responseCode = "404", description = "Reminder not found")
     })
-    public void delete(@PathVariable Long id, JwtAuthenticationToken auth) {
-        service.delete(auth.getName(), id);
+    public void delete(@PathVariable Long id, @CurrentUser String userId) {
+        service.delete(userId, id);
     }
 
     private static Pageable capPageSize(Pageable pageable) {

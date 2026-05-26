@@ -16,6 +16,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import pl.piomin.services.api.config.ApiSecurityConfig;
+import pl.piomin.services.api.config.WebMvcConfig;
 import pl.piomin.services.api.dto.ReminderCreateRequest;
 import pl.piomin.services.api.dto.ReminderResponse;
 import pl.piomin.services.api.dto.ReminderUpdateRequest;
@@ -41,7 +42,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(ReminderController.class)
-@Import({ApiSecurityConfig.class, SecurityConfig.class})
+@Import({ApiSecurityConfig.class, SecurityConfig.class, WebMvcConfig.class})
 @TestPropertySource(properties = "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost/jwks")
 class ReminderControllerTest {
 
@@ -312,6 +313,24 @@ class ReminderControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"title\":\"Updated\",\"remindAt\":\"2030-01-01T09:00:00\",\"personId\":99}"))
             .andExpect(status().isOk());
+    }
+
+    @Test
+    void update_pastRemindAt_returns400() throws Exception {
+        // remindAt in the past must fail @Future validation on ReminderUpdateRequest
+        mockMvc.perform(put("/reminders/1").with(jwtAs(SUBJECT_U1))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"Updated\",\"remindAt\":\"2000-01-01T09:00:00\"}"))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void update_missingRemindAt_returns400() throws Exception {
+        // remindAt is @NotNull — omitting it must return 400
+        mockMvc.perform(put("/reminders/1").with(jwtAs(SUBJECT_U1))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"Updated\"}"))
+            .andExpect(status().isBadRequest());
     }
 
     @Test

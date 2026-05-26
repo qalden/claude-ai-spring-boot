@@ -2,7 +2,39 @@
 
 A multi-module Spring Boot 3.4.4 REST API exposing CRUD operations on `Person` and `Reminder` resources, secured with JWT/OAuth2 via Keycloak, backed by PostgreSQL, and deployable locally on Kubernetes using Skaffold.
 
-**Version:** 1.0.12
+**Version:** 1.0.13
+
+### v1.0.13 — Six high-band findings (review of v1.0.12)
+
+Defensive hardening pass from a code review of v1.0.12. No new features; no DB migration;
+no client-visible API changes. All six findings from the review have been addressed.
+
+- **Controller auth decoupling (H2).** `PersonController` and `ReminderController` no longer
+  import `JwtAuthenticationToken`. A new `@CurrentUser` annotation and
+  `CurrentUserArgumentResolver` (registered via `WebMvcConfig`) resolve the authenticated
+  principal name from `SecurityContextHolder`. Controllers depend only on `String` —
+  switching to opaque tokens or any other auth mechanism requires no controller changes.
+- **`JpaConfig` conditional removed (H3).** The `@ConditionalOnProperty` guard on
+  `spring.jpa.hibernate.ddl-auto` was semantically meaningless (activated on any value,
+  including `none`). `JpaConfig` is now an unconditional `@Configuration @EnableJpaAuditing`
+  class. `@DataJpaTest` slices continue to use their own inner `@EnableJpaAuditing` class.
+- **`DELETE /persons/{id}` reminder guard verified (H4).** The guard introduced in v1.0.10
+  (C4) is confirmed in place. Service-level and controller-level tests covering the 409 path
+  already existed; this finding is closed as already-resolved.
+- **`@Future` on `ReminderUpdateRequest.remindAt` (H5).** The update DTO was missing the
+  `@Future` constraint that `ReminderCreateRequest` already carried, allowing callers to
+  reschedule a reminder to the past. Added `@Future`; added `update_pastRemindAt_returns400`
+  and `update_missingRemindAt_returns400` slice tests to `ReminderControllerTest`.
+- **CircleCI machine executor for Testcontainers (H6).** Switched from `cimg/openjdk:21.0`
+  (no Docker daemon) to the `machine: ubuntu-2204:current` executor so
+  `FlywayMigrationIntegrationTest` runs against real Postgres in CI instead of being silently
+  skipped. Maven cache restoration is preserved.
+- **Keycloak wildcard redirect URIs locked (H7).** `keycloak/realm-export.json` (dev):
+  `redirectUris` changed from `["*"]` to the known localhost callback URLs; ROPC
+  (`directAccessGrantsEnabled`) kept enabled for dev smoke-test convenience.
+  `k8s/keycloak-realm-configmap.yaml` (prod-shaped k8s): `redirectUris` locked to
+  `https://api.example.com/*` (operators must replace with the real host before applying)
+  and `directAccessGrantsEnabled` set to `false` (ROPC is deprecated in OAuth 2.1).
 
 ### v1.0.12 — Fix dev profile 409 on every endpoint (C-DEV1)
 
