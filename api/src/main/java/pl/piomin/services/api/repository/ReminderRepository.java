@@ -33,4 +33,6 @@ public interface ReminderRepository extends JpaRepository<Reminder, Long> {
      * avoids disclosing the existence of records owned by other users.
      */
     long countByPersonIdAndTenantIdAndOwnerSubject(Long personId, Long tenantId, String ownerSubject);
+
+    void deleteByIdAndTenantIdAndOwnerSubject(Long id, Long tenantId, String ownerSubject);
 }
