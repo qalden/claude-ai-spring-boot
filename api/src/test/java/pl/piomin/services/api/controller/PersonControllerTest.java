@@ -300,4 +300,20 @@ class PersonControllerTest {
             .andExpect(jsonPath("$.title").value("Conflict"))
             .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("2 reminder(s)")));
     }
+
+    @Test
+    void shouldReturn400WhenPersonNameContainsInvalidCharacters() throws Exception {
+        mockMvc.perform(post("/persons").with(jwtAs(SUBJECT_U1))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"firstName\":\"John@#$%\",\"lastName\":\"Doe\",\"email\":\"john@example.com\"}"))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void shouldReturn400WhenZipCodeIsInvalid() throws Exception {
+        mockMvc.perform(post("/persons").with(jwtAs(SUBJECT_U1))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"firstName\":\"John\",\"lastName\":\"Doe\",\"email\":\"john@example.com\",\"zipCode\":\"invalid\"}"))
+            .andExpect(status().isBadRequest());
+    }
 }
