@@ -59,6 +59,15 @@ jobs:
               detect-secrets audit .secrets.baseline
               exit 1
             fi
+      - run:
+          name: Validate No Committed Secrets
+          command: |
+            echo "Checking for hardcoded secrets in configuration files..."
+            if grep -r "api-secret\|testpassword\|postgres:postgres" keycloak/realm-export.json k8s/*.yaml 2>/dev/null; then
+              echo "ERROR: Hardcoded secrets found in configuration files"
+              exit 1
+            fi
+            echo "✓ No hardcoded secrets in config files"
       - save_cache:
           paths:
             - ~/.m2
