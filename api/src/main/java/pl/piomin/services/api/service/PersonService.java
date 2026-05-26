@@ -70,6 +70,6 @@ public class PersonService {
             throw new IllegalStateException(
                 "Cannot delete person: " + reminderCount + " reminder(s) still reference it. Delete reminders first.");
         }
-        repository.deleteById(id);
+        repository.deleteByIdAndTenantIdAndOwnerSubject(id, person.getTenant().getId(), ownerSubject);
     }
 }
