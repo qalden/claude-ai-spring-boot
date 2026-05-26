@@ -39,6 +39,12 @@ jobs:
               echo "Found $CRIT CRITICAL, $HIGH HIGH vulnerabilities";
               exit 1;
             fi
+      - run:
+          name: Trivy Container Image Scanning
+          command: |
+            curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+            # Scan the build base image for vulnerabilities
+            /usr/local/bin/trivy image --exit-code 1 --severity CRITICAL,HIGH maven:3.9-eclipse-temurin-21
       - save_cache:
           paths:
             - ~/.m2
