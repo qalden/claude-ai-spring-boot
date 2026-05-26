@@ -17,16 +17,16 @@
 Install sealed-secrets-controller in K8s and generate a sealing key. This allows committing encrypted secrets to the repository while keeping the sealing key in the cluster.
 
 **Files to create:**
-- `k8s/sealing-key-secret.yaml` — Base64-encoded sealing key (created during setup, added to cluster out-of-band, NOT committed to repo)
 - `k8s/sealed-secret-datasource.yaml` — Sealed version of datasource credentials
 - `k8s/sealed-secret-keycloak-client.yaml` — Sealed version of Keycloak client secret
 - `docs/k8s-secrets-setup.md` — Instructions for deploying sealed-secrets controller and sealing key
 
 **Process:**
-1. Generate sealing key from existing cluster or create locally for testing
-2. Encrypt current credentials using `kubeseal` CLI
-3. Commit sealed secrets to repo (safe for version control)
-4. Document out-of-band sealing key setup for operators
+1. For local development: skip sealed-secrets. Use .env.local file (easier, no cluster needed).
+2. For production K8s: Operators manually deploy sealed-secrets controller once, generate and store sealing key out-of-band (not in repo).
+3. Generate sealed secrets using `kubeseal` CLI with the cluster's public key (available after controller deploys).
+4. Commit sealed secrets to repo (safe for version control—only decryptable with the cluster's private sealing key).
+5. Document operator setup steps in k8s-secrets-setup.md so new deployments know how to bootstrap.
 
 ### Docker Compose Environment Setup
 
@@ -110,10 +110,12 @@ reminderRepository.deleteByIdAndTenantIdAndOwnerSubject(id, tenantId, userId);
 
 **File:** `security/src/main/java/pl/piomin/services/security/JwtAudienceValidator.java` (new)
 - Create custom validator that explicitly checks `jwt.getAudience()` contains "person-api"
-- Throw `JwtValidationException` if missing or wrong
+- Throw `JwtException` with message "Missing or invalid audience claim" if missing or wrong
+- Returns void if valid (successful validation is lack of exception)
 
 **File:** `security/src/main/java/pl/piomin/services/security/KeycloakJwtAuthenticationConverter.java` (modify)
 - Add call to `JwtAudienceValidator.validate(jwt)` before returning authentication token
+- JwtException will propagate up as 401 Unauthorized (Spring Security handles JwtException)
 - Add test assertion: negative test that rejects token with missing/wrong audience
 
 **File:** `keycloak/realm-export.json` (modify)
@@ -188,22 +190,22 @@ Add comment explaining CORS decision:
 
 Add `@Pattern` validation to free-text fields:
 ```java
-@Pattern(regexp = "^[\\p{L}\\p{N}\\s\\-.,()]{1,100}$", message = "Invalid name format")
+@Pattern(regexp = "^[\\p{L}\\p{N}\\s\\-.,()'']{1,100}$", message = "Invalid name format")
 private String name;
 
 @Pattern(regexp = "^[\\p{L}\\p{N}\\s\\-.,/#]{1,100}$", message = "Invalid street format")
 private String street;
 
-@Pattern(regexp = "^[\\p{L}\\s\\-]{1,100}$", message = "Invalid city format")
+@Pattern(regexp = "^[\\p{L}\\p{N}\\s\\-]{1,100}$", message = "Invalid city format")
 private String city;
 
-@Pattern(regexp = "^[\\p{L}\\s]{2}$", message = "Invalid country code")
+@Pattern(regexp = "^[A-Z]{2}$", message = "Country code must be 2 uppercase letters (ISO 3166-1 alpha-2)")
 private String country;
 
-@Pattern(regexp = "^\\d{5,10}$", message = "Invalid zip code format")
+@Pattern(regexp = "^[0-9]{5,10}$", message = "Zip code must be 5-10 digits")
 private String zipCode;
 
-@Pattern(regexp = "^[\\p{L}\\p{N}\\s\\-.,(){}<>@!?:;'\"&%$#]{0,500}$", message = "Invalid description")
+@Pattern(regexp = "^[\\p{L}\\p{N}\\s\\-.,(){}<>@!?:;'\"&%$#\\n]{0,500}$", message = "Invalid description format")
 private String description;
 ```
 
@@ -223,8 +225,12 @@ Add `@Pattern` to description field (same as above).
 
 Add sort validation method:
 ```java
-private static final Set<String> ALLOWED_SORT_FIELDS = Set.of(
-    "id", "createdAt", "updatedAt", "name", "phone"  // for Person
+private static final Set<String> ALLOWED_PERSON_SORT_FIELDS = Set.of(
+    "id", "createdAt", "updatedAt", "name", "phone"
+);
+
+private static final Set<String> ALLOWED_REMINDER_SORT_FIELDS = Set.of(
+    "id", "createdAt", "updatedAt", "description", "status"
 );
 
 public static Pageable capAndValidateSortFields(Pageable pageable, Set<String> allowedFields) {
@@ -239,9 +245,14 @@ public static Pageable capAndValidateSortFields(Pageable pageable, Set<String> a
 }
 ```
 
-Update controllers to validate:
+Update PersonController GET to validate:
 ```java
-pageable = PageUtils.capAndValidateSortFields(pageable, ALLOWED_PERSON_FIELDS);
+pageable = PageUtils.capAndValidateSortFields(pageable, PageUtils.ALLOWED_PERSON_SORT_FIELDS);
+```
+
+Update ReminderController GET to validate:
+```java
+pageable = PageUtils.capAndValidateSortFields(pageable, PageUtils.ALLOWED_REMINDER_SORT_FIELDS);
 ```
 
 **Tests:** Add negative test asserting 400 Bad Request for invalid sort field.
@@ -265,23 +276,29 @@ Add class-level JavaDoc:
 
 **File:** `api/src/main/resources/application.yml` (modify)
 
-Add explicit active profile default to prevent swagger exposure if no profile set:
+Add explicit active profile default and springdoc configuration:
 ```yaml
 spring:
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}  # Explicitly default to dev (not blank)
+
+springdoc:
+  swagger-ui:
+    enabled: true  # Enabled by default in dev
 ```
 
-**File:** `api/src/main/java/pl/piomin/services/api/config/OpenApiConfig.java` (new)
+**File:** `api/src/main/resources/application-prod.yml` (modify or create)
 
-Add @ConditionalOnProperty check:
-```java
-@Configuration
-@ConditionalOnProperty(name = "springdoc.swagger-ui.enabled", havingValue = "true")
-public class OpenApiConfig {
-    // Only loads if explicitly enabled in application.yml per profile
-}
+Explicitly disable swagger-ui in production:
+```yaml
+springdoc:
+  swagger-ui:
+    enabled: false
+  api-docs:
+    enabled: false
 ```
+
+**Rationale:** Swagger UI is a useful development tool but should be hidden from production networks. Setting `enabled: false` in the prod profile prevents the swagger-ui.html endpoint from being served and disables OpenAPI document generation in production.
 
 ---
 
@@ -299,8 +316,13 @@ Add job step:
       curl -o dependency-check.zip https://github.com/jeremylong/DependencyCheck_Home/releases/download/v9.0.0/dependency-check-9.0.0-release.zip
       unzip dependency-check.zip
       ./dependency-check/bin/dependency-check.sh --project "Person API" --scan . --format JSON --out reports/
-      jq '.reportSchema.vulnerabilities | length' reports/dependency-check-report.json | grep -E '^0$' || exit 1
+      # Fail build if any CRITICAL or HIGH vulnerabilities found
+      CRIT=$(jq '[.reportSchema.vulnerabilities[]? | select(.severity=="CRITICAL")] | length' reports/dependency-check-report.json)
+      HIGH=$(jq '[.reportSchema.vulnerabilities[]? | select(.severity=="HIGH")] | length' reports/dependency-check-report.json)
+      if [ "$CRIT" -gt 0 ] || [ "$HIGH" -gt 0 ]; then echo "Found $CRIT CRITICAL, $HIGH HIGH vulnerabilities"; exit 1; fi
 ```
+
+**Threshold:** Fail build if any CRITICAL or HIGH severity vulnerabilities detected. MEDIUM/LOW are warnings only (recorded but don't block).
 
 ### Trivy Container Scanning
 
@@ -312,8 +334,11 @@ Add job step:
     name: Trivy Image Scanning
     command: |
       curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
-      trivy image --severity HIGH,CRITICAL maven:3.9-eclipse-temurin-21 || exit 1
+      # Scan the build base image for CRITICAL and HIGH vulnerabilities
+      trivy image --exit-code 1 --severity CRITICAL,HIGH maven:3.9-eclipse-temurin-21
 ```
+
+**Threshold:** Fail build if any CRITICAL or HIGH severity image vulnerabilities detected.
 
 ### Secret Detection
 
@@ -325,12 +350,15 @@ Add job step:
     name: Detect Secrets
     command: |
       pip install detect-secrets
+      # Scan all files except .git, .env.local, node_modules, and test artifacts
       detect-secrets scan --all-files --force-use-all-plugins . \
-        --exclude-files '^\.git' \
-        --exclude-files '^\.env\.local' \
-        --exclude-files '^node_modules' > .secrets.baseline
-      detect-secrets audit .secrets.baseline
+        --exclude-files '(^\.git|\.env\.local|node_modules|target|build)' \
+        > .secrets.baseline || true
+      # Fail if any secrets detected (audit will show findings)
+      detect-secrets audit .secrets.baseline 2>&1 | grep -q "No secrets" || exit 1
 ```
+
+**Threshold:** Fail build if any secrets detected in any file (including JSON/YAML). Audit requires manual review of any findings.
 
 ### Configuration File Validation
 
@@ -341,9 +369,15 @@ Add validation step:
 - run:
     name: Validate No Committed Secrets
     command: |
-      ! grep -r "password\|secret\|token" keycloak/realm-export.json k8s/secret.yaml \
-        --include="*.json" --include="*.yaml" | grep -v "^\s*#"
+      echo "Checking for hardcoded secrets in config files..."
+      if grep -r "api-secret\|testpassword\|postgres:postgres" keycloak/realm-export.json k8s/*.yaml 2>/dev/null; then
+        echo "ERROR: Hardcoded secrets found in configuration files"
+        exit 1
+      fi
+      echo "✓ No hardcoded secrets in config files"
 ```
+
+**Threshold:** Fail build if any known hardcoded secrets, test credentials, or default passwords found in committed config files.
 
 ---
 
@@ -358,29 +392,31 @@ Add validation step:
 - Extend `PersonControllerTest`: negative test for invalid free-text fields (400 Bad Request)
 - Extend `ReminderControllerTest`: negative test for invalid description format (400 Bad Request)
 - Extend `ReminderControllerTest`: verify delete fails if user is not owner (403 Forbidden)
-- Add `SecretsManagementTest`: verify sealed-secrets decryption works in K8s context (local mock)
+- Extend `PersonControllerTest`: verify delete works only for owner, not for other users' persons (403 Forbidden)
 
 ### Manual Verification
-- Deploy with missing DB_USERNAME: verify application fails to start with clear error message
+- Deploy without .env.local (only .env with dev defaults): verify application starts with postgres_dev_only user
+- Set SPRING_PROFILES_ACTIVE=prod and verify swagger-ui is inaccessible (404 on /swagger-ui.html)
+- Call DELETE with JWT token lacking "person-api" in audience claim: verify 401 Unauthorized
 - Call Reminder DELETE with wrong owner: verify 403 Forbidden (not 404 or 500)
 - Call Reminder CREATE with description containing control characters: verify 400 Bad Request
 - Call GET with sort=invalidField: verify 400 Bad Request
-- Verify keycloak/realm-export.json can be imported to Keycloak without errors
+- Verify keycloak/realm-export.json can be imported to Keycloak without errors (contains no hardcoded secrets)
 
 ---
 
 ## Files Summary
 
-### Files to Create (12)
+### Files to Create (11)
 - `docs/k8s-secrets-setup.md` — Sealed Secrets setup instructions
 - `docs/credentials-rotation.md` — Operator guide for rotating credentials
 - `k8s/sealed-secret-datasource.yaml` — Encrypted DB credentials
 - `k8s/sealed-secret-keycloak-client.yaml` — Encrypted client secret
 - `.env` — Committed dev defaults
 - `.env.local.example` — Template for local overrides
+- `api/src/main/resources/application-prod.yml` — Production profile with swagger disabled
 - `api/src/main/java/pl/piomin/services/api/config/DatasourceHealthCheck.java` — Startup validation
 - `security/src/main/java/pl/piomin/services/security/JwtAudienceValidator.java` — JWT audience validation
-- `api/src/main/java/pl/piomin/services/api/config/OpenApiConfig.java` — Swagger conditional loading
 - `api/src/test/java/pl/piomin/services/security/JwtAudienceValidatorTest.java` — Audience validation test
 - `api/src/test/java/pl/piomin/services/api/config/DatasourceHealthCheckTest.java` — Startup validation test
 
