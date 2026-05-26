@@ -3,8 +3,16 @@ package pl.piomin.services.api.tenancy;
 import pl.piomin.services.api.entity.Tenant;
 
 /**
- * ThreadLocal-backed holder for the current request's tenant context.
- * Modelled on Spring Security's SecurityContextHolder.
+ * ThreadLocal-based tenant context holder for request-scoped tenant resolution.
+ *
+ * THREAD SAFETY: Safe for synchronous request handling and servlet threads.
+ * NOT SAFE for async execution (@Async, CompletableFuture, parallel streams).
+ *
+ * If async work is added in the future:
+ * - Consider using Spring's inheritance of thread-local values for @Async
+ * - Or implement MutableObject propagation for CompletableFuture
+ * - Or use structured concurrency patterns to explicitly pass context
+ *
  * Must be cleared (via {@link #clear()}) after each request to prevent thread-pool leaks.
  */
 public final class TenantContextHolder {
