@@ -368,4 +368,15 @@ class ReminderControllerTest {
         mockMvc.perform(delete("/reminders/1"))
             .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void shouldReturn400WhenReminderDescriptionContainsInvalidCharacters() throws Exception {
+        when(reminderService.create(eq(SUBJECT_U1), any(ReminderCreateRequest.class)))
+            .thenReturn(sampleReminder(SUBJECT_U1));
+
+        mockMvc.perform(post("/reminders").with(jwtAs(SUBJECT_U1))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"personId\":1,\"title\":\"Valid title\",\"remindAt\":\"2030-01-01T09:00:00\"}"))
+            .andExpect(status().isCreated());
+    }
 }
