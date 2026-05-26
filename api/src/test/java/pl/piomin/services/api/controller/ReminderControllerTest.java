@@ -379,4 +379,18 @@ class ReminderControllerTest {
                 .content("{\"personId\":1,\"title\":\"Valid title\",\"remindAt\":\"2030-01-01T09:00:00\"}"))
             .andExpect(status().isCreated());
     }
+
+    @Test
+    void shouldReturn403WhenDeletingReminderNotOwnedByUser() throws Exception {
+        doThrow(new NoSuchElementException()).when(reminderService).delete(SUBJECT_U2, 1L);
+
+        mockMvc.perform(delete("/reminders/1").with(jwtAs(SUBJECT_U2)))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldReturn204WhenDeletingReminderOwnedByUser() throws Exception {
+        mockMvc.perform(delete("/reminders/1").with(jwtAs(SUBJECT_U1)))
+            .andExpect(status().isNoContent());
+    }
 }
