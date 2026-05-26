@@ -25,6 +25,20 @@ jobs:
           command: mvn verify
           environment:
             JAVA_HOME: /usr/lib/jvm/java-21-openjdk-amd64
+      - run:
+          name: OWASP Dependency-Check
+          command: |
+            mkdir -p reports/
+            curl -o dependency-check.zip https://github.com/jeremylong/DependencyCheck_Home/releases/download/v9.0.0/dependency-check-9.0.0-release.zip
+            unzip dependency-check.zip
+            ./dependency-check/bin/dependency-check.sh --project "Person API" --scan . --format JSON --out reports/
+            # Fail build if any CRITICAL or HIGH vulnerabilities found
+            CRIT=$(jq '[.reportSchema.vulnerabilities[]? | select(.severity=="CRITICAL")] | length' reports/dependency-check-report.json)
+            HIGH=$(jq '[.reportSchema.vulnerabilities[]? | select(.severity=="HIGH")] | length' reports/dependency-check-report.json)
+            if [ "$CRIT" -gt 0 ] || [ "$HIGH" -gt 0 ]; then
+              echo "Found $CRIT CRITICAL, $HIGH HIGH vulnerabilities";
+              exit 1;
+            fi
       - save_cache:
           paths:
             - ~/.m2
