@@ -7,7 +7,6 @@
       "clientId": "api-client",
       "enabled": true,
       "publicClient": false,
-      "secret": "api-secret",
       "directAccessGrantsEnabled": true,
       "standardFlowEnabled": true,
       "serviceAccountsEnabled": false,
@@ -25,14 +24,7 @@
       "emailVerified": true,
       "email": "testuser@example.com",
       "firstName": "Test",
-      "lastName": "User",
-      "credentials": [
-        {
-          "type": "password",
-          "value": "testpassword",
-          "temporary": false
-        }
-      ]
+      "lastName": "User"
     }
   ]
 }
