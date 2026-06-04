@@ -33,3 +33,14 @@ Using `IllegalStateException` for both "delete blocked by reminders" (409) and
 differentiate them — fragile and error-prone. The correct approach: introduce a named exception
 (`ReminderStateException`) for the semantic case and keep the existing type for the resource-conflict case.
 One exception type per HTTP status category; never reuse a generic exception for two different status codes.
+
+### L-007: DatasourceHealthCheck must be profile-gated for tests
+Created a `@PostConstruct` health check that validates DB_USERNAME/DB_PASSWORD env vars exist (H-2 fix).
+But integration tests don't set these vars and don't need them (Testcontainers handles the DB).
+Solution: annotate with `@Profile("prod")` so it only runs in production. Tests run without it.
+
+### L-008: Security beans need conditional load for non-web test contexts
+ApiSecurityConfig uses `http.securityMatcher()` which requires Spring MVC's `mvcHandlerMappingIntrospector`.
+But FlywayMigrationIntegrationTest sets `spring.main.web-application-type=none` to avoid servlet overhead.
+Solution: add `@ConditionalOnProperty(name="spring.main.web-application-type", havingValue="servlet", matchIfMissing=true)`
+so security config is skipped entirely when there's no web app, avoiding the missing bean error.
