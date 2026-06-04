@@ -1,5 +1,6 @@
 package pl.piomin.services.api.config;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
@@ -13,6 +14,7 @@ import pl.piomin.services.security.KeycloakJwtAuthenticationConverter;
 
 @Configuration
 @EnableWebSecurity
+@ConditionalOnProperty(name = "spring.main.web-application-type", havingValue = "servlet", matchIfMissing = true)
 public class ApiSecurityConfig {
 
     private static final String[] SWAGGER_PATHS = {

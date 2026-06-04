@@ -64,7 +64,13 @@
       "Bash(grep -aoE \"[^\\\\\"\\\\\\\\\\\\\\\\]{0,200}H2\\\\\\\\. \\\\`JwtAuthenticationToken[^\\\\\"\\\\\\\\\\\\\\\\]{0,2500}\" /Users/denniskalula/.claude/projects/-Users-denniskalula-Dropbox-My-Source-source-repos-claude-ai-spring-boot/f07914ba-541b-4578-ab89-da4dccfe6f3d.jsonl)",
       "Bash(grep -aoE \"H2\\\\\\\\. \\\\\\\\\\\\\\\\\\\\`JwtAuthenticationToken.{0,3000}\" f07914ba-541b-4578-ab89-da4dccfe6f3d.jsonl)",
       "Bash(grep -aoE 'H2\\\\. \\\\\\\\`JwtAuthenticationToken.{0,3500}' \"/Users/denniskalula/.claude/projects/-Users-denniskalula-Dropbox-My-Source-source-repos-claude-ai-spring-boot/f07914ba-541b-4578-ab89-da4dccfe6f3d.jsonl\")",
-      "Bash(python3 *)"
+      "Bash(python3 *)",
+      "Bash(npm *)",
+      "Bash(sudo npm *)",
+      "Read(//usr/local/lib/node_modules/@anthropic-ai/claude-code/bin/**)",
+      "Bash(sudo rm *)",
+      "Bash(mvn clean *)",
+      "Bash(echo \"Tests failed with code $?\")"
     ]
   }
 }
