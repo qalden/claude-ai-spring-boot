@@ -22,6 +22,8 @@ import pl.piomin.services.api.tenancy.TenantTestSupport;
 import pl.piomin.services.security.ApiKeyAuthenticator;
 import pl.piomin.services.security.SecurityConfig;
 
+import pl.piomin.services.api.web.ReminderStateException;
+
 import java.util.NoSuchElementException;
 import java.util.Optional;
 
@@ -121,15 +123,28 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void illegalState_returns409() throws Exception {
+    void illegalState_returns409_forResourceConflict() throws Exception {
         when(personService.create(eq("u1"), any(PersonRequest.class)))
-            .thenThrow(new IllegalStateException("Cannot revert to PENDING"));
+            .thenThrow(new IllegalStateException("Cannot delete person: 2 reminder(s) still reference it"));
 
         mockMvc.perform(post("/persons").with(TenantTestSupport.mintJwtPostProcessor("u1", "default"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"firstName\":\"a\",\"lastName\":\"b\",\"email\":\"a@b.com\"}"))
             .andExpect(status().isConflict())
             .andExpect(jsonPath("$.title").value("Conflict"));
+    }
+
+    @Test
+    void reminderStateException_returns422_forInvalidStateMachineTransition() throws Exception {
+        when(personService.create(eq("u1"), any(PersonRequest.class)))
+            .thenThrow(new ReminderStateException("Cannot revert a reminder to PENDING from CANCELLED"));
+
+        mockMvc.perform(post("/persons").with(jwt().jwt(j -> j.subject("u1")))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"firstName\":\"a\",\"lastName\":\"b\",\"email\":\"a@b.com\"}"))
+            .andExpect(status().isUnprocessableEntity())
+            .andExpect(jsonPath("$.title").value("Unprocessable Entity"))
+            .andExpect(jsonPath("$.status").value(422));
     }
 
     @Test

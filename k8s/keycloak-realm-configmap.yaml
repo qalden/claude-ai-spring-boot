@@ -14,9 +14,12 @@ data:
           "enabled": true,
           "publicClient": false,
           "secret": "api-secret",
-          "directAccessGrantsEnabled": true,
+          "directAccessGrantsEnabled": false,
           "standardFlowEnabled": true,
-          "redirectUris": ["*"]
+          "redirectUris": [
+            "https://api.example.com/*",
+            "https://api.example.com/swagger-ui/oauth2-redirect.html"
+          ]
         }
       ],
       "users": [

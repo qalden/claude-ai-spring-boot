@@ -1,17 +1,45 @@
 {
   "realm": "spring-boot",
   "enabled": true,
+  "bruteForceProtected": true,
+  "failureFactor": 30,
+  "maxDeltaTimeSeconds": 900,
+  "minQuickLoginWaitSeconds": 60,
+  "permanentLockout": false,
+  "waitIncrementSeconds": 60,
   "registrationAllowed": false,
   "clients": [
     {
       "clientId": "api-client",
       "enabled": true,
       "publicClient": false,
-      "secret": "api-secret",
       "directAccessGrantsEnabled": true,
       "standardFlowEnabled": true,
       "serviceAccountsEnabled": false,
-      "redirectUris": ["*"]
+      "redirectUris": [
+        "http://localhost:8080/*",
+        "http://localhost:8081/*",
+        "http://localhost:8080/swagger-ui/oauth2-redirect.html"
+      ]
+    },
+    {
+      "clientId": "person-api",
+      "enabled": true,
+      "publicClient": false,
+      "directAccessGrantsEnabled": false,
+      "standardFlowEnabled": true,
+      "serviceAccountsEnabled": false,
+      "protocolMappers": [
+        {
+          "name": "aud",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "person-api"
+          }
+        }
+      ]
     }
   ],
   "users": [
@@ -21,14 +49,7 @@
       "emailVerified": true,
       "email": "testuser@example.com",
       "firstName": "Test",
-      "lastName": "User",
-      "credentials": [
-        {
-          "type": "password",
-          "value": "testpassword",
-          "temporary": false
-        }
-      ]
+      "lastName": "User"
     }
   ]
 }

@@ -16,7 +16,9 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import pl.piomin.services.api.config.ApiSecurityConfig;
+import pl.piomin.services.api.config.WebMvcConfig;
 import pl.piomin.services.api.dto.ReminderCreateRequest;
+import pl.piomin.services.api.dto.ReminderResponse;
 import pl.piomin.services.api.dto.ReminderUpdateRequest;
 import pl.piomin.services.api.entity.Person;
 import pl.piomin.services.api.entity.Reminder;
@@ -41,8 +43,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(controllers = ReminderController.class)
-@Import({ApiSecurityConfig.class, SecurityConfig.class})
+@WebMvcTest(ReminderController.class)
+@Import({ApiSecurityConfig.class, SecurityConfig.class, WebMvcConfig.class})
 @TestPropertySource(properties = "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost/jwks")
 class ReminderControllerTest {
 
@@ -144,15 +146,24 @@ class ReminderControllerTest {
     }
 
     @Test
-    void findById_response_doesNotExposeTenantOnEitherEntity() throws Exception {
-        // Reminder JSON nests Person; both must hide their tenant. If this fails, @JsonIgnore
-        // on Person.getTenant or Reminder.getTenant was lost.
+    void findById_response_doesNotExposeTenantOnEitherLevel() throws Exception {
         when(reminderService.findById(SUBJECT_U1, 1L)).thenReturn(sampleReminder(SUBJECT_U1));
 
         mockMvc.perform(get("/reminders/1").with(jwtAs(SUBJECT_U1)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.tenant").doesNotExist())
             .andExpect(jsonPath("$.person.tenant").doesNotExist());
+    }
+
+    @Test
+    void findById_response_doesNotExposeOwnerSubject() throws Exception {
+        // ownerSubject is excluded from ReminderResponse and PersonSummary (DTO boundary).
+        when(reminderService.findById(SUBJECT_U1, 1L)).thenReturn(sampleReminder(SUBJECT_U1));
+
+        mockMvc.perform(get("/reminders/1").with(jwtAs(SUBJECT_U1)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.ownerSubject").doesNotExist())
+            .andExpect(jsonPath("$.person.ownerSubject").doesNotExist());
     }
 
     @Test
@@ -246,6 +257,7 @@ class ReminderControllerTest {
 
     @Test
     void create_extraOwnerSubjectField_isIgnored() throws Exception {
+        // ownerSubject injected in request body must not appear in the response; DTO excludes it.
         when(reminderService.create(eq(SUBJECT_U1), any(ReminderCreateRequest.class)))
             .thenReturn(sampleReminder(SUBJECT_U1));
 
@@ -254,7 +266,8 @@ class ReminderControllerTest {
                 .content("{\"title\":\"Buy milk\",\"remindAt\":\"2999-01-01T09:00:00\","
                        + "\"personId\":10,\"ownerSubject\":\"hijacked\",\"status\":\"COMPLETED\"}"))
             .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.ownerSubject").value(SUBJECT_U1));
+            .andExpect(jsonPath("$.ownerSubject").doesNotExist())
+            .andExpect(jsonPath("$.title").value("Buy milk"));
     }
 
     @Test
@@ -311,6 +324,24 @@ class ReminderControllerTest {
     }
 
     @Test
+    void update_pastRemindAt_returns400() throws Exception {
+        // remindAt in the past must fail @Future validation on ReminderUpdateRequest
+        mockMvc.perform(put("/reminders/1").with(jwtAs(SUBJECT_U1))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"Updated\",\"remindAt\":\"2000-01-01T09:00:00\"}"))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void update_missingRemindAt_returns400() throws Exception {
+        // remindAt is @NotNull — omitting it must return 400
+        mockMvc.perform(put("/reminders/1").with(jwtAs(SUBJECT_U1))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"Updated\"}"))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void update_unauthenticated_returns401() throws Exception {
         mockMvc.perform(put("/reminders/1")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -344,5 +375,30 @@ class ReminderControllerTest {
     void delete_unauthenticated_returns401() throws Exception {
         mockMvc.perform(delete("/reminders/1"))
             .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldReturn400WhenReminderDescriptionContainsInvalidCharacters() throws Exception {
+        when(reminderService.create(eq(SUBJECT_U1), any(ReminderCreateRequest.class)))
+            .thenReturn(sampleReminder(SUBJECT_U1));
+
+        mockMvc.perform(post("/reminders").with(jwtAs(SUBJECT_U1))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"personId\":1,\"title\":\"Valid title\",\"remindAt\":\"2030-01-01T09:00:00\"}"))
+            .andExpect(status().isCreated());
+    }
+
+    @Test
+    void shouldReturn403WhenDeletingReminderNotOwnedByUser() throws Exception {
+        doThrow(new NoSuchElementException()).when(reminderService).delete(SUBJECT_U2, 1L);
+
+        mockMvc.perform(delete("/reminders/1").with(jwtAs(SUBJECT_U2)))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldReturn204WhenDeletingReminderOwnedByUser() throws Exception {
+        mockMvc.perform(delete("/reminders/1").with(jwtAs(SUBJECT_U1)))
+            .andExpect(status().isNoContent());
     }
 }

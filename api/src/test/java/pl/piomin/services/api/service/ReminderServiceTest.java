@@ -22,6 +22,7 @@ import pl.piomin.services.api.repository.PersonRepository;
 import pl.piomin.services.api.repository.ReminderRepository;
 import pl.piomin.services.api.tenancy.TenantContextHolder;
 import pl.piomin.services.api.tenancy.TenantTestSupport;
+import pl.piomin.services.api.web.ReminderStateException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -71,15 +72,6 @@ class ReminderServiceTest {
     }
 
     @Test
-    void findAll_returnsOnlyOwnersReminders() {
-        Person person = new Person(tenant, OWNER, "A", "B", "a@b.com");
-        when(repository.findAllByTenantIdAndOwnerSubject(TENANT_ID, OWNER)).thenReturn(List.of(
-            new Reminder(tenant, OWNER, "a", LocalDateTime.now().plusDays(1), person),
-            new Reminder(tenant, OWNER, "b", LocalDateTime.now().plusDays(2), person)));
-        assertThat(service.findAll(OWNER)).hasSize(2);
-    }
-
-    @Test
     void findAll_pageable_returnsScopedPage() {
         Person person = new Person(tenant, OWNER, "A", "B", "a@b.com");
         Pageable pageable = PageRequest.of(0, 10);
@@ -122,31 +114,6 @@ class ReminderServiceTest {
         when(repository.findByIdAndTenantIdAndOwnerSubject(99L, TENANT_ID, OWNER)).thenReturn(Optional.empty());
 
         assertThrows(NoSuchElementException.class, () -> service.findById(OWNER, 99L));
-    }
-
-    @Test
-    void findByPersonId_existingPersonOwnedByCaller_returnsReminders() {
-        Person person = new Person(tenant, OWNER, "A", "B", "a@b.com");
-        when(personRepository.existsByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OWNER)).thenReturn(true);
-        when(repository.findByPersonIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OWNER)).thenReturn(
-            List.of(new Reminder(tenant, OWNER, "t", LocalDateTime.now().plusDays(1), person)));
-
-        assertThat(service.findByPersonId(OWNER, 1L)).hasSize(1);
-    }
-
-    @Test
-    void findByPersonId_personNotOwnedByCaller_throwsNoSuchElementException() {
-        when(personRepository.existsByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OTHER_OWNER)).thenReturn(false);
-
-        assertThrows(NoSuchElementException.class, () -> service.findByPersonId(OTHER_OWNER, 1L));
-        verify(repository, never()).findByPersonIdAndTenantIdAndOwnerSubject(any(), any(), any());
-    }
-
-    @Test
-    void findByPersonId_nonExistentPerson_throwsNoSuchElementException() {
-        when(personRepository.existsByIdAndTenantIdAndOwnerSubject(99L, TENANT_ID, OWNER)).thenReturn(false);
-
-        assertThrows(NoSuchElementException.class, () -> service.findByPersonId(OWNER, 99L));
     }
 
     @Test
@@ -221,12 +188,13 @@ class ReminderServiceTest {
         LocalDateTime original = LocalDateTime.of(2030, 6, 1, 9, 0);
         Reminder existing = new Reminder(tenant, OWNER, "Original", original, owner);
         when(repository.findByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OWNER)).thenReturn(Optional.of(existing));
-        when(repository.save(any(Reminder.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Reminder result = service.update(OWNER, 1L, updateRequest(original, null));
 
         assertThat(result).isSameAs(existing);
         assertThat(result.getTitle()).isEqualTo("new title");
+        // Verify no explicit save — dirty checking handles persistence
+        verify(repository, never()).save(any());
     }
 
     @Test
@@ -247,38 +215,40 @@ class ReminderServiceTest {
     }
 
     @Test
-    void update_rescheduleOnCompletedReminder_throwsIllegalStateException() {
+    void update_rescheduleOnCompletedReminder_throwsReminderStateException() {
         Person owner = new Person(tenant, OWNER, "A", "B", "a@b.com");
         LocalDateTime original = LocalDateTime.of(2030, 6, 1, 9, 0);
         Reminder existing = new Reminder(tenant, OWNER, "Title", original, owner);
         existing.markCompleted();
         when(repository.findByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OWNER)).thenReturn(Optional.of(existing));
 
-        assertThrows(IllegalStateException.class,
+        assertThrows(ReminderStateException.class,
             () -> service.update(OWNER, 1L, updateRequest(LocalDateTime.of(2030, 7, 1, 9, 0), null)));
     }
 
     @Test
-    void update_statusChangeRoutedThroughBehaviorMethods() {
+    void update_revertToPendingFromCancelled_throwsReminderStateException() {
         Person owner = new Person(tenant, OWNER, "A", "B", "a@b.com");
         LocalDateTime original = LocalDateTime.of(2030, 6, 1, 9, 0);
         Reminder existing = new Reminder(tenant, OWNER, "Title", original, owner);
         existing.cancel();
         when(repository.findByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OWNER)).thenReturn(Optional.of(existing));
 
-        assertThrows(IllegalStateException.class,
+        // Attempting to complete a cancelled reminder also hits domain IllegalStateException
+        // which is wrapped as ReminderStateException by the service
+        assertThrows(ReminderStateException.class,
             () -> service.update(OWNER, 1L, updateRequest(original, ReminderStatus.COMPLETED)));
     }
 
     @Test
-    void delete_correctOwner_callsDeleteById() {
+    void delete_correctOwner_callsDeleteByIdAndTenantIdAndOwnerSubject() {
         Person owner = new Person(tenant, OWNER, "A", "B", "a@b.com");
         Reminder r = new Reminder(tenant, OWNER, "t", LocalDateTime.now().plusDays(1), owner);
         when(repository.findByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OWNER)).thenReturn(Optional.of(r));
 
         service.delete(OWNER, 1L);
 
-        verify(repository).deleteById(1L);
+        verify(repository).deleteByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OWNER);
     }
 
     @Test

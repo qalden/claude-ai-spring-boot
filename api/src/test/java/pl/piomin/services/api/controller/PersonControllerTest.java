@@ -16,6 +16,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import pl.piomin.services.api.config.ApiSecurityConfig;
+import pl.piomin.services.api.config.WebMvcConfig;
 import pl.piomin.services.api.dto.PersonRequest;
 import pl.piomin.services.api.entity.Person;
 import pl.piomin.services.api.entity.Tenant;
@@ -25,6 +26,7 @@ import pl.piomin.services.api.tenancy.TenantSlugCache;
 import pl.piomin.services.api.tenancy.TenantTestSupport;
 import pl.piomin.services.security.ApiKeyAuthenticator;
 import pl.piomin.services.security.SecurityConfig;
+import pl.piomin.services.api.dto.PersonResponse;
 
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -38,8 +40,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(controllers = PersonController.class)
-@Import({ApiSecurityConfig.class, SecurityConfig.class})
+@WebMvcTest(PersonController.class)
+@Import({ApiSecurityConfig.class, SecurityConfig.class, WebMvcConfig.class})
 @TestPropertySource(properties = "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost/jwks")
 class PersonControllerTest {
 
@@ -135,14 +137,21 @@ class PersonControllerTest {
 
     @Test
     void findById_response_doesNotExposeTenant() throws Exception {
-        // The tenant field is an internal scoping concern; v1.0.8/v1.0.9 promise no client-visible
-        // API changes from multi-tenancy. If this assertion fails, @JsonIgnore on Person.getTenant
-        // was lost or removed.
         when(personService.findById(SUBJECT_U1, 1L)).thenReturn(person(SUBJECT_U1, "john@example.com"));
 
         mockMvc.perform(get("/persons/1").with(jwtAs(SUBJECT_U1)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.tenant").doesNotExist());
+    }
+
+    @Test
+    void findById_response_doesNotExposeOwnerSubject() throws Exception {
+        // ownerSubject is the caller's own JWT sub — redundant in the response and excluded from DTO.
+        when(personService.findById(SUBJECT_U1, 1L)).thenReturn(person(SUBJECT_U1, "john@example.com"));
+
+        mockMvc.perform(get("/persons/1").with(jwtAs(SUBJECT_U1)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.ownerSubject").doesNotExist());
     }
 
     @Test
@@ -197,6 +206,8 @@ class PersonControllerTest {
 
     @Test
     void create_extraOwnerSubjectField_isIgnored() throws Exception {
+        // ownerSubject injected in the request body must not influence the response;
+        // the DTO does not expose ownerSubject at all (it is the caller's own JWT sub).
         when(personService.create(eq(SUBJECT_U1), any(PersonRequest.class)))
             .thenReturn(person(SUBJECT_U1, "jane@example.com"));
 
@@ -205,7 +216,8 @@ class PersonControllerTest {
                 .content("{\"firstName\":\"Jane\",\"lastName\":\"Doe\",\"email\":\"jane@example.com\","
                        + "\"ownerSubject\":\"hijacked\",\"id\":42}"))
             .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.ownerSubject").value(SUBJECT_U1));
+            .andExpect(jsonPath("$.ownerSubject").doesNotExist())
+            .andExpect(jsonPath("$.email").value("jane@example.com"));
     }
 
     @Test
@@ -284,5 +296,32 @@ class PersonControllerTest {
     void delete_unauthenticated_returns401() throws Exception {
         mockMvc.perform(delete("/persons/1"))
             .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void delete_personHasReminders_returns409WithProblemDetail() throws Exception {
+        doThrow(new IllegalStateException("Cannot delete person: 2 reminder(s) still reference it. Delete reminders first."))
+            .when(personService).delete(SUBJECT_U1, 1L);
+
+        mockMvc.perform(delete("/persons/1").with(jwtAs(SUBJECT_U1)))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.title").value("Conflict"))
+            .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("2 reminder(s)")));
+    }
+
+    @Test
+    void shouldReturn400WhenPersonNameContainsInvalidCharacters() throws Exception {
+        mockMvc.perform(post("/persons").with(jwtAs(SUBJECT_U1))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"firstName\":\"John@#$%\",\"lastName\":\"Doe\",\"email\":\"john@example.com\"}"))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void shouldReturn400WhenZipCodeIsInvalid() throws Exception {
+        mockMvc.perform(post("/persons").with(jwtAs(SUBJECT_U1))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"firstName\":\"John\",\"lastName\":\"Doe\",\"email\":\"john@example.com\",\"zipCode\":\"invalid\"}"))
+            .andExpect(status().isBadRequest());
     }
 }

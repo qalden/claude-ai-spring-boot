@@ -5,6 +5,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import pl.piomin.services.api.entity.Tenant;
+import pl.piomin.services.api.entity.TenantStatus;
 
 import java.lang.reflect.Field;
 
@@ -47,17 +48,19 @@ public final class TenantTestSupport {
     }
 
     /**
-     * Returns a MockMvc RequestPostProcessor that stubs a JwtAuthenticationToken with
-     * the given subject and tenant slug. Use in {@code @WebMvcTest} and
-     * {@code @SpringBootTest(webEnvironment=MOCK)} tests.
-     *
-     * Example:
-     *   mockMvc.perform(get("/persons").with(mintJwtPostProcessor("alice", "default")))
+     * Returns a transient Tenant with id forced and status forced to SUSPENDED. Used to
+     * exercise the C5 enforcement paths without exposing a domain mutation that has no
+     * production caller yet.
      */
-    public static RequestPostProcessor mintJwtPostProcessor(String sub, String tenantSlug) {
-        return SecurityMockMvcRequestPostProcessors
-            .jwt()
-            .jwt(j -> j.subject(sub).claim("tenant", tenantSlug))
-            .authorities(new SimpleGrantedAuthority("ROLE_user"));
+    public static Tenant transientSuspendedTenantWithId(long id) {
+        Tenant tenant = transientTenantWithId(id);
+        try {
+            Field statusField = Tenant.class.getDeclaredField("status");
+            statusField.setAccessible(true);
+            statusField.set(tenant, TenantStatus.SUSPENDED);
+        } catch (NoSuchFieldException | IllegalAccessException e) {
+            throw new RuntimeException("Could not set Tenant status reflectively", e);
+        }
+        return tenant;
     }
 }

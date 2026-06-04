@@ -19,7 +19,8 @@ class KeycloakJwtAuthenticationConverterTest {
             .header("alg", "RS256")
             .issuedAt(Instant.now())
             .expiresAt(Instant.now().plusSeconds(60))
-            .subject("user-123");
+            .subject("user-123")
+            .audience(List.of("person-api"));
     }
 
     @Test

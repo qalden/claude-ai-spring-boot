@@ -12,3 +12,11 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: http://localhost:8080/realms/spring-boot
+
+# Disable the default-tenant initializer in test slices (@WebMvcTest, @DataJpaTest).
+# These slices have no DB set up for DefaultTenantInitializer to query; controller tests
+# inject the tenant directly via TenantContextHolder and TenantTestSupport.
+app:
+  tenancy:
+    default-tenant:
+      enabled: false

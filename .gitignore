@@ -23,3 +23,4 @@ dependency-graph.dot
 dependency-graph.svg
 graphify-out/
 CLAUDE.md
+.env.local

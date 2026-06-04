@@ -2,48 +2,139 @@
 
 A multi-module Spring Boot 3.4.4 REST API exposing CRUD operations on `Person` and `Reminder` resources, secured with JWT/OAuth2 via Keycloak, backed by PostgreSQL, and deployable locally on Kubernetes using Skaffold.
 
-**Version:** 1.0.10
+**Version:** 1.0.13
 
-### v1.0.10 — Per-tenant auth resolution and API keys (Phase 2)
+### v1.0.13 — Code review findings addressed (review of pr-1 branch)
 
-The active tenant is now driven by request authentication, and a second authentication scheme
-(`Authorization: ApiKey`) is supported alongside Bearer JWTs. No breaking API changes — every
-existing client continues to land on the `default` tenant.
+Security hardening, correctness fixes, and code quality improvements across HIGH, MEDIUM, and LOW priority findings from the pr-1 code review. No new features; no client-visible API changes (except HTTP 422 replacing 409 for Reminder state-machine violations).
 
-- **Tenant resolution from the JWT.** A new `TenantResolutionFilter` (wired into the API
-  filter chain after `BearerTokenAuthenticationFilter`) reads the `tenant` claim from the
-  authenticated JWT, looks the slug up via a Caffeine-backed `TenantSlugCache` (60 s TTL,
-  1024 entries), verifies the tenant is `ACTIVE`, and pushes it onto `TenantContextHolder`
-  for the duration of the request. Unknown slug, suspended tenant, or missing claim → **401
-  application/problem+json** with `WWW-Authenticate: Bearer realm="person-api", ApiKey`.
-  JWTs without a `tenant` claim no longer silently default — issue tokens with the claim set
-  (e.g., `tenant: "default"` for the seeded tenant).
-- **API key authentication.** `ApiKeyAuthenticationFilter` runs before
-  `BearerTokenAuthenticationFilter` and accepts `Authorization: ApiKey pak_<keyId>_<secret>`.
-  On success it populates the `SecurityContext` with the key's owner subject and tenant, so
-  every downstream controller (`PersonController`, `ReminderController`, `ApiKeyController`)
-  works identically under both schemes. Secrets are stored as SHA-256 digests and compared in
-  constant time; revocation is non-destructive (`revoked_at` timestamp) and revoked keys
-  return **401**.
-- **`/api-keys` management endpoint.** New CRUD surface (Bearer JWT only) for issuing and
-  listing keys scoped to the caller's tenant + subject:
-  - `POST /api-keys` (201) — body `{ "label": "ci-bot" }`. Response includes the
-    `plaintext` token **once** and never again. Persist it on the client side immediately.
-  - `GET /api-keys` — paginated `PageResponse<ApiKeyResponse>`; never includes plaintext or
-    secret hash.
-  - `DELETE /api-keys/{id}` (204) — soft-revokes; another caller's key surfaces as **404**
-    (IDOR closure), and a re-revoke also returns **404**.
-- **Database.** Flyway V5 introduces `api_key (id, key_id UNIQUE, secret_hash, tenant_id FK,
-  owner_subject, label, created_at, revoked_at)` with index `(tenant_id, owner_subject)`.
-  V1–V4 still apply on a fresh DB; an existing v1.0.9 DB picks up V5 only.
-- **Controller contract.** `PersonController` parameter type broadened from
-  `JwtAuthenticationToken` to `Authentication` so Spring MVC binds the auth parameter under
-  both schemes. `ApiKeyController` already used the broader contract.
-- **Tests.** Two Layer-3 Testcontainers integration tests added against a real Postgres +
-  real Flyway schema: `JwtTenantResolutionTest` (5 tests, drives tenant resolution end-to-end
-  including suspended-tenant 401), `ApiKeyAuthFilterIntegrationTest` (5 tests covering happy
-  path, unknown keyId, tampered secret, revoked key, suspended tenant). 236 unit/slice tests
-  pass; the 19 Docker-gated tests run on CI.
+**HIGH priority**
+
+- **H1 (multi-tenancy delete isolation):** `PersonService.delete` now calls `countByPersonIdAndTenantIdAndOwnerSubject` (owner-scoped) instead of the owner-agnostic `countByPersonIdAndTenantId`. A user's delete can no longer be blocked by another user's reminders, and the count is no longer disclosed to callers who do not own those reminders.
+- **H2 (@CurrentUser fails closed):** `CurrentUserArgumentResolver.resolveArgument` now throws `AuthenticationCredentialsNotFoundException` instead of returning `null` when no authenticated principal is present. Defence-in-depth against misconfigured security; in production the filter chain enforces auth before any controller is reached.
+- **H3 (missing reminder.person_id index):** Added `V5__add_reminder_person_index.sql` — `CREATE INDEX idx_reminder_person_id ON reminder(person_id)`. Fixes full table scans on `findByPersonId`, `countByPersonIdAndTenantIdAndOwnerSubject`, and the PostgreSQL FK check on person `DELETE`.
+
+**MEDIUM priority**
+
+- **M1 (redundant save() removed):** `PersonService.update` and `ReminderService.update` no longer call `repository.save()` on managed entities. JPA dirty checking handles persistence automatically inside a `@Transactional` method.
+- **M2 (N+1 query pattern retained with justification):** `ReminderService.findByPersonId` retains the `existsByIdAndTenantIdAndOwnerSubject` pre-check to return a distinct HTTP 404 for "person not found" vs "no reminders". Two queries are intentional here.
+- **M3 (HTTP status mapping):** Introduced `ReminderStateException` for state-machine violations. `ReminderService.update` now wraps domain-level `IllegalStateException` as `ReminderStateException`. `GlobalExceptionHandler` maps `ReminderStateException` → 422 Unprocessable Content and retains `IllegalStateException` → 409 for the resource-conflict delete-guard path.
+- **M4 (request body size limit):** Added `server.tomcat.max-http-form-post-size`, `server.tomcat.max-swallow-size`, and `spring.servlet.multipart` limits to `application.yml`.
+- **M5 (dead methods removed):** Removed unbounded `findAll(String)` from `PersonService` and `ReminderService`, and removed the non-paginated list variant `findByPersonId(String, Long)` from `ReminderService`. Controllers always used the paginated variants.
+
+**LOW priority**
+
+- **L1 (duplicate capPageSize):** Extracted to `PageUtils.capPageSize()` in the controller package; `PersonController` and `ReminderController` delegate to it.
+- **L4 (Objects.hash(id) replaced):** Both `Person` and `Reminder` use `id.hashCode()` directly instead of `Objects.hash(id)` (which creates a wrapper array on every call).
+- **L5 (TenantFilter path matching):** `shouldNotFilter` uses `request.getServletPath()` instead of `request.getRequestURI()`. Servlet path is already stripped of context-path and is not URL-encoded, making prefix matching reliable for any deployment context.
+
+### v1.0.13 (prior entry) — Six high-band findings (review of v1.0.12)
+
+Defensive hardening pass from a code review of v1.0.12. No new features; no DB migration;
+no client-visible API changes. All six findings from the review have been addressed.
+
+- **Controller auth decoupling (H2).** `PersonController` and `ReminderController` no longer
+  import `JwtAuthenticationToken`. A new `@CurrentUser` annotation and
+  `CurrentUserArgumentResolver` (registered via `WebMvcConfig`) resolve the authenticated
+  principal name from `SecurityContextHolder`. Controllers depend only on `String` —
+  switching to opaque tokens or any other auth mechanism requires no controller changes.
+- **`JpaConfig` conditional removed (H3).** The `@ConditionalOnProperty` guard on
+  `spring.jpa.hibernate.ddl-auto` was semantically meaningless (activated on any value,
+  including `none`). `JpaConfig` is now an unconditional `@Configuration @EnableJpaAuditing`
+  class. `@DataJpaTest` slices continue to use their own inner `@EnableJpaAuditing` class.
+- **`DELETE /persons/{id}` reminder guard verified (H4).** The guard introduced in v1.0.10
+  (C4) is confirmed in place. Service-level and controller-level tests covering the 409 path
+  already existed; this finding is closed as already-resolved.
+- **`@Future` on `ReminderUpdateRequest.remindAt` (H5).** The update DTO was missing the
+  `@Future` constraint that `ReminderCreateRequest` already carried, allowing callers to
+  reschedule a reminder to the past. Added `@Future`; added `update_pastRemindAt_returns400`
+  and `update_missingRemindAt_returns400` slice tests to `ReminderControllerTest`.
+- **CircleCI machine executor for Testcontainers (H6).** Switched from `cimg/openjdk:21.0`
+  (no Docker daemon) to the `machine: ubuntu-2204:current` executor so
+  `FlywayMigrationIntegrationTest` runs against real Postgres in CI instead of being silently
+  skipped. Maven cache restoration is preserved.
+- **Keycloak wildcard redirect URIs locked (H7).** `keycloak/realm-export.json` (dev):
+  `redirectUris` changed from `["*"]` to the known localhost callback URLs; ROPC
+  (`directAccessGrantsEnabled`) kept enabled for dev smoke-test convenience.
+  `k8s/keycloak-realm-configmap.yaml` (prod-shaped k8s): `redirectUris` locked to
+  `https://api.example.com/*` (operators must replace with the real host before applying)
+  and `directAccessGrantsEnabled` set to `false` (ROPC is deprecated in OAuth 2.1).
+
+### v1.0.12 — Fix dev profile 409 on every endpoint (C-DEV1)
+
+The `dev` profile was non-functional: `DefaultTenantInitializer` was gated on
+`spring.flyway.enabled=true`, which is false in dev. So the tenant filter never loaded,
+`TenantContextHolder` was always empty, and every business endpoint returned 409 Conflict.
+
+Two separate concerns were tangled onto `spring.flyway.enabled`:
+
+1. **Test-slice isolation** (`@WebMvcTest`, `@DataJpaTest`) — slices must not load the
+   initializer because they have no DB to query.
+2. **Dev-profile schema seeding** — dev disables Flyway (using Hibernate `create-drop`), so
+   V2's `INSERT INTO tenant` never ran and the default tenant row was absent.
+
+**Fix:**
+
+- `DefaultTenantInitializer` is now gated on `app.tenancy.default-tenant.enabled`
+  (`matchIfMissing=true`). The test `application.yml` sets this to `false` to protect slices.
+  The dev profile does not touch this property — the initializer loads normally in dev.
+- A new `DevTenantSeeder` (`@Profile("dev") CommandLineRunner`) seeds the default tenant
+  idempotently at startup. It runs before the `ApplicationReadyEvent` that the initializer
+  listens to, so the tenant is present when the initializer caches it.
+
+No schema changes. No new dependencies.
+
+### v1.0.11 — Response DTOs (H1 — prerequisite for open-in-view: false)
+
+All REST endpoints now return dedicated response records (`PersonResponse`, `ReminderResponse`)
+instead of raw JPA entities. This decouples the API shape from the database schema and is the
+prerequisite for disabling `spring.jpa.open-in-view` (M9, deferred to a later release).
+
+**Breaking changes for consumers relying on the previous response shape:**
+
+- `ownerSubject` is **no longer present** in `GET /persons/*`, `POST /persons`,
+  `PUT /persons/{id}`, or any reminder response. It was the JWT `sub` of the caller — callers
+  already know their own identity. Consumers asserting on this field must be updated.
+- `address` is no longer a nested object in person responses; address fields (`street`, `city`,
+  `country`, `zipCode`) remain top-level (matching the previous flattened serialisation from
+  `Person.getStreet()` etc.).
+- Reminder responses nest a `PersonSummary` (`id`, `firstName`, `lastName`, `email`) instead of
+  the full person entity. The previous shape exposed `person.ownerSubject`, which is now gone.
+
+**No changes to request DTOs, service layer, or database schema.**
+
+### v1.0.10 — Five critical hardening fixes (review of v1.0.9)
+
+Defensive fixes from a code review of v1.0.9. No new features. Two new error paths are
+formalised: `DELETE /persons/{id}` returns **409** when reminders block the delete (C4),
+and the tenant filter returns **503** when the default tenant is missing or non-active
+(C2/C5). Both are abnormal conditions; the happy path is unchanged.
+
+- **Profile default removed (C1).** `application.yml` no longer sets
+  `spring.profiles.active: dev`. Base config is prod-safe (`ddl-auto: validate`, Flyway enabled);
+  the `dev` profile is now strictly opt-in via `SPRING_PROFILES_ACTIVE=dev`. Without this fix,
+  every environment loaded the dev profile by default, enabling `create-drop` schema management
+  in places where it must never run.
+- **Tenant filter fail-fast on null cache (C2).** `TenantFilter` now returns **503** with a
+  `application/problem+json` body when `cachedDefaultTenant` is null. Previously the filter
+  passed the request through with no tenant context, letting downstream code operate without
+  isolation. Defence-in-depth for any pre-`ApplicationReadyEvent` request window.
+- **Flyway clean disabled in every environment (C3).** `application.yml` pins
+  `spring.flyway.clean-disabled: true`. Recent Flyway releases default this to true, but pinning
+  it explicitly prevents an upgrade or accidental override from re-enabling the destructive
+  `clean` operation. `FlywayMigrationIntegrationTest#flywayClean_isDisabled` asserts the live
+  Flyway bean has the property set.
+- **`DELETE /persons/{id}` blocks when reminders reference the person (C4).** The service now
+  counts reminders for the target person (scoped by tenant, regardless of owner) and refuses
+  with a clear message: `Cannot delete person: N reminder(s) still reference it. Delete
+  reminders first.` Replaces the previous behaviour of relying on the database FK constraint
+  to surface a generic 409 with no actionable detail.
+- **Suspended default tenant refuses to start (C5).** `DefaultTenantInitializer` now throws on
+  startup if the loaded `default` tenant is not `ACTIVE`, so the app cannot serve requests with
+  a `SUSPENDED` tenant in cache. The filter has a matching defensive 503 path for any future
+  cache-refresh code that could land an invalid tenant after startup.
+
+No DB migration in this release. No POM dependency changes.
 
 ### v1.0.9 — Flyway upgrade safety and tenant JSON suppression (review fixes for v1.0.8)
 
@@ -109,11 +200,10 @@ Clients that relied on the previous array shape must be updated to read `content
   scoped to the authenticated user's `ownerSubject` across all pages.
 - **DDL-auto safety (M3 follow-up).** `application.yml` now defaults
   `spring.jpa.hibernate.ddl-auto: validate`. A stray production startup no longer wipes the
-  schema. The `dev` profile (`application-dev.yml`) overrides this to `create-drop` so local
-  development (`mvn spring-boot:run -pl api`) continues unchanged — `dev` is the default
-  active profile. In production (deploy with `--spring.profiles.active=prod` or omit `dev`),
-  `validate` is in effect and the schema must already exist (created via migration tool or
-  DBA script).
+  schema. The `dev` profile (`application-dev.yml`) overrides this to `create-drop` for local
+  development. The `dev` profile is **opt-in** — set `SPRING_PROFILES_ACTIVE=dev` (or pass
+  `--spring.profiles.active=dev`) when running locally. With no profile set, `validate` is in
+  effect and the schema must already exist (created via migration tool or DBA script).
 - **Actuator hardening (M2, preventative).** `application.yml` documents the safe
   `management.*` configuration to use when `spring-boot-starter-actuator` is later added
   (`health` and `info` only, no details). A dedicated `SecurityFilterChain` (Order 2) in
@@ -188,8 +278,12 @@ shape changes are noted explicitly.
 ```shell
 cp .env.example .env       # then edit .env and replace every placeholder
 docker compose --env-file .env up -d
-mvn spring-boot:run -pl api
+SPRING_PROFILES_ACTIVE=dev mvn spring-boot:run -pl api
 ```
+
+> The `dev` profile is **opt-in**. Without it, the api boots with prod-safe defaults
+> (`ddl-auto: validate`, Flyway enabled) and will fail to start unless the schema already
+> exists. Local devs should always set `SPRING_PROFILES_ACTIVE=dev`.
 
 API is available at `http://localhost:8080`.
 
@@ -263,17 +357,17 @@ subject; a record owned by another user — or in another tenant — appears as 
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/persons` | List the caller's persons — returns `PageResponse<Person>` (paginated) |
+| GET | `/persons` | List the caller's persons — returns `PageResponse<PersonResponse>` (paginated) |
 | GET | `/persons/{id}` | Get caller's person by ID (404 if not owned or not found) |
 | POST | `/persons` | Create person (201) — owner derived from JWT `sub` |
 | PUT | `/persons/{id}` | Update caller's person (404 if not owned or not found) |
-| DELETE | `/persons/{id}` | Delete caller's person (204, 404 if not owned or not found) |
+| DELETE | `/persons/{id}` | Delete caller's person (204; 404 if not owned or not found; **409** if reminders still reference it) |
 
 ### Reminder
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/reminders` | List the caller's reminders — returns `PageResponse<Reminder>` (paginated) |
+| GET | `/reminders` | List the caller's reminders — returns `PageResponse<ReminderResponse>` (paginated) |
 | GET | `/reminders?personId={id}` | List caller's reminders for one person — paginated (404 if person not owned/missing) |
 | GET | `/reminders/{id}` | Get caller's reminder by ID (404 if not owned or not found) |
 | POST | `/reminders` | Create reminder (201, 400 invalid, 404 if `personId` not owned by caller) |
@@ -351,13 +445,13 @@ The `detail` field never contains SQL state, stack traces, or exception class na
 
 **Person request:** `firstName`, `lastName`, `email`, `phone`, `birthDate`, `gender` (`MALE`/`FEMALE`/`OTHER`), `street`, `city`, `country`, `zipCode`
 
-**Person response:** above + `id`, `ownerSubject`, `address` (embedded), `createdAt`, `updatedAt`
+**Person response:** `id`, `firstName`, `lastName`, `email`, `phone`, `birthDate`, `gender`, `street`, `city`, `country`, `zipCode`, `createdAt`, `updatedAt`
 
 **Reminder create request:** `title`, `description`, `remindAt` (must be in the future), `priority` (`LOW`/`MEDIUM`/`HIGH`), `personId`
 
 **Reminder update request:** `title`, `description`, `remindAt`, `priority`, `status` (`PENDING`/`COMPLETED`/`CANCELLED`)
 
-**Reminder response:** above + `id`, `ownerSubject`, `person` (full nested record), `createdAt`, `updatedAt`
+**Reminder response:** `id`, `title`, `description`, `remindAt`, `status`, `priority`, `person` (`id`, `firstName`, `lastName`, `email`), `createdAt`, `updatedAt`
 
 ## Running Tests
 

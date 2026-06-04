@@ -6,23 +6,20 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springdoc.core.annotations.ParameterObject;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import pl.piomin.services.api.dto.PageResponse;
 import pl.piomin.services.api.dto.PersonRequest;
-import pl.piomin.services.api.entity.Person;
+import pl.piomin.services.api.dto.PersonResponse;
+import pl.piomin.services.api.security.CurrentUser;
 import pl.piomin.services.api.service.PersonService;
 
 @RestController
 @RequestMapping("/persons")
 @Tag(name = "Person", description = "Person management API")
 public class PersonController {
-
-    static final int MAX_PAGE_SIZE = 100;
 
     private final PersonService service;
 
@@ -33,11 +30,12 @@ public class PersonController {
     @GetMapping
     @Operation(summary = "List persons owned by the authenticated user (paginated)")
     @ApiResponse(responseCode = "200", description = "Success")
-    public PageResponse<Person> findAll(
+    public PageResponse<PersonResponse> findAll(
             @ParameterObject @PageableDefault(size = 20) Pageable pageable,
-            Authentication auth) {
-        Pageable capped = capPageSize(pageable);
-        return PageResponse.from(service.findAll(auth.getName(), capped));
+            @CurrentUser String userId) {
+        pageable = PageUtils.capAndValidateSortFields(pageable, PageUtils.ALLOWED_PERSON_SORT_FIELDS);
+        Pageable capped = PageUtils.capPageSize(pageable);
+        return PageResponse.from(service.findAll(userId, capped).map(PersonResponse::from));
     }
 
     @GetMapping("/{id}")
@@ -46,8 +44,8 @@ public class PersonController {
         @ApiResponse(responseCode = "200", description = "Person found"),
         @ApiResponse(responseCode = "404", description = "Person not found")
     })
-    public Person findById(@PathVariable Long id, Authentication auth) {
-        return service.findById(auth.getName(), id);
+    public PersonResponse findById(@PathVariable Long id, @CurrentUser String userId) {
+        return PersonResponse.from(service.findById(userId, id));
     }
 
     @PostMapping
@@ -57,8 +55,8 @@ public class PersonController {
         @ApiResponse(responseCode = "201", description = "Person created"),
         @ApiResponse(responseCode = "400", description = "Invalid input")
     })
-    public Person create(@Valid @RequestBody PersonRequest request, Authentication auth) {
-        return service.create(auth.getName(), request);
+    public PersonResponse create(@Valid @RequestBody PersonRequest request, @CurrentUser String userId) {
+        return PersonResponse.from(service.create(userId, request));
     }
 
     @PutMapping("/{id}")
@@ -68,9 +66,9 @@ public class PersonController {
         @ApiResponse(responseCode = "400", description = "Invalid input"),
         @ApiResponse(responseCode = "404", description = "Person not found")
     })
-    public Person update(@PathVariable Long id, @Valid @RequestBody PersonRequest request,
-                         Authentication auth) {
-        return service.update(auth.getName(), id, request);
+    public PersonResponse update(@PathVariable Long id, @Valid @RequestBody PersonRequest request,
+                         @CurrentUser String userId) {
+        return PersonResponse.from(service.update(userId, id, request));
     }
 
     @DeleteMapping("/{id}")
@@ -78,16 +76,11 @@ public class PersonController {
     @Operation(summary = "Delete a person owned by the authenticated user")
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "Person deleted"),
-        @ApiResponse(responseCode = "404", description = "Person not found")
+        @ApiResponse(responseCode = "404", description = "Person not found"),
+        @ApiResponse(responseCode = "409", description = "Person has reminders referencing it; delete reminders first")
     })
-    public void delete(@PathVariable Long id, Authentication auth) {
-        service.delete(auth.getName(), id);
+    public void delete(@PathVariable Long id, @CurrentUser String userId) {
+        service.delete(userId, id);
     }
 
-    private static Pageable capPageSize(Pageable pageable) {
-        if (pageable.getPageSize() <= MAX_PAGE_SIZE) {
-            return pageable;
-        }
-        return PageRequest.of(pageable.getPageNumber(), MAX_PAGE_SIZE, pageable.getSort());
-    }
 }

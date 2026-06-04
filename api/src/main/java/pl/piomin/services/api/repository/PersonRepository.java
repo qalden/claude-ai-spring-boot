@@ -17,4 +17,6 @@ public interface PersonRepository extends JpaRepository<Person, Long> {
     Optional<Person> findByIdAndTenantIdAndOwnerSubject(Long id, Long tenantId, String ownerSubject);
 
     boolean existsByIdAndTenantIdAndOwnerSubject(Long id, Long tenantId, String ownerSubject);
+
+    void deleteByIdAndTenantIdAndOwnerSubject(Long id, Long tenantId, String ownerSubject);
 }

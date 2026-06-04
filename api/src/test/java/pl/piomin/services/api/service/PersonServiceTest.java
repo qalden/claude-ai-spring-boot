@@ -15,6 +15,7 @@ import pl.piomin.services.api.dto.PersonRequest;
 import pl.piomin.services.api.entity.Person;
 import pl.piomin.services.api.entity.Tenant;
 import pl.piomin.services.api.repository.PersonRepository;
+import pl.piomin.services.api.repository.ReminderRepository;
 import pl.piomin.services.api.tenancy.TenantContextHolder;
 import pl.piomin.services.api.tenancy.TenantTestSupport;
 
@@ -37,6 +38,9 @@ class PersonServiceTest {
     @Mock
     private PersonRepository repository;
 
+    @Mock
+    private ReminderRepository reminderRepository;
+
     @InjectMocks
     private PersonService service;
 
@@ -55,14 +59,6 @@ class PersonServiceTest {
 
     private PersonRequest sampleRequest(String email) {
         return new PersonRequest("Jane", "Smith", email, null, null, null, null, null, null, null);
-    }
-
-    @Test
-    void findAll_returnsOnlyOwnersPersons() {
-        when(repository.findAllByTenantIdAndOwnerSubject(TENANT_ID, OWNER)).thenReturn(List.of(
-            new Person(tenant, OWNER, "A", "B", "a@b.com"),
-            new Person(tenant, OWNER, "C", "D", "c@d.com")));
-        assertThat(service.findAll(OWNER)).hasSize(2);
     }
 
     @Test
@@ -138,12 +134,13 @@ class PersonServiceTest {
     void update_correctOwner_updatesEmailAndReturnsExistingEntity() {
         Person existing = new Person(tenant, OWNER, "John", "Doe", "old@example.com");
         when(repository.findByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OWNER)).thenReturn(Optional.of(existing));
-        when(repository.save(any(Person.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Person result = service.update(OWNER, 1L, sampleRequest("new@example.com"));
 
         assertThat(result).isSameAs(existing);
         assertThat(result.getEmail()).isEqualTo("new@example.com");
+        // Dirty checking handles persistence — no explicit save should occur
+        verify(repository, never()).save(any());
     }
 
     @Test
@@ -164,13 +161,13 @@ class PersonServiceTest {
     }
 
     @Test
-    void delete_correctOwner_callsDeleteById() {
+    void delete_correctOwner_callsDeleteByIdAndTenantIdAndOwnerSubject() {
         Person p = new Person(tenant, OWNER, "A", "B", "a@b.com");
         when(repository.findByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OWNER)).thenReturn(Optional.of(p));
 
         service.delete(OWNER, 1L);
 
-        verify(repository).deleteById(1L);
+        verify(repository).deleteByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OWNER);
     }
 
     @Test
@@ -186,5 +183,43 @@ class PersonServiceTest {
         when(repository.findByIdAndTenantIdAndOwnerSubject(99L, TENANT_ID, OWNER)).thenReturn(Optional.empty());
 
         assertThrows(NoSuchElementException.class, () -> service.delete(OWNER, 99L));
+    }
+
+    @Test
+    void delete_personHasReminders_throwsAndDoesNotDelete() {
+        Person p = new Person(tenant, OWNER, "A", "B", "a@b.com");
+        when(repository.findByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OWNER)).thenReturn(Optional.of(p));
+        when(reminderRepository.countByPersonIdAndTenantIdAndOwnerSubject(p.getId(), TENANT_ID, OWNER)).thenReturn(3L);
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class, () -> service.delete(OWNER, 1L));
+        assertThat(ex.getMessage()).contains("3 reminder(s)");
+        verify(repository, never()).deleteById(any());
+    }
+
+    @Test
+    void delete_personHasNoReminders_deletesPerson() {
+        Person p = new Person(tenant, OWNER, "A", "B", "a@b.com");
+        when(repository.findByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OWNER)).thenReturn(Optional.of(p));
+        when(reminderRepository.countByPersonIdAndTenantIdAndOwnerSubject(p.getId(), TENANT_ID, OWNER)).thenReturn(0L);
+
+        service.delete(OWNER, 1L);
+
+        verify(repository).deleteByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OWNER);
+    }
+
+    @Test
+    void delete_otherUserRemindersDoNotBlockDelete() {
+        // H1 fix: only the caller's own reminders should block deletion.
+        // Reminders owned by another user must not prevent the caller from deleting their own person.
+        Person p = new Person(tenant, OWNER, "A", "B", "a@b.com");
+        when(repository.findByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OWNER)).thenReturn(Optional.of(p));
+        // Caller's own reminder count is 0 — other owners are not consulted
+        when(reminderRepository.countByPersonIdAndTenantIdAndOwnerSubject(p.getId(), TENANT_ID, OWNER)).thenReturn(0L);
+
+        service.delete(OWNER, 1L);
+
+        verify(repository).deleteByIdAndTenantIdAndOwnerSubject(1L, TENANT_ID, OWNER);
+        // Verify it used the owner-scoped query, not an owner-agnostic one
+        verify(reminderRepository).countByPersonIdAndTenantIdAndOwnerSubject(p.getId(), TENANT_ID, OWNER);
     }
 }

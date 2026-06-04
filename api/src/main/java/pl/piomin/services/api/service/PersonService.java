@@ -8,9 +8,9 @@ import pl.piomin.services.api.dto.PersonRequest;
 import pl.piomin.services.api.entity.Person;
 import pl.piomin.services.api.entity.Tenant;
 import pl.piomin.services.api.repository.PersonRepository;
+import pl.piomin.services.api.repository.ReminderRepository;
 import pl.piomin.services.api.tenancy.TenantContextHolder;
 
-import java.util.List;
 import java.util.NoSuchElementException;
 
 @Service
@@ -18,14 +18,11 @@ import java.util.NoSuchElementException;
 public class PersonService {
 
     private final PersonRepository repository;
+    private final ReminderRepository reminderRepository;
 
-    public PersonService(PersonRepository repository) {
+    public PersonService(PersonRepository repository, ReminderRepository reminderRepository) {
         this.repository = repository;
-    }
-
-    public List<Person> findAll(String ownerSubject) {
-        Tenant tenant = TenantContextHolder.getCurrentOrThrow();
-        return repository.findAllByTenantIdAndOwnerSubject(tenant.getId(), ownerSubject);
+        this.reminderRepository = reminderRepository;
     }
 
     public Page<Person> findAll(String ownerSubject, Pageable pageable) {
@@ -60,12 +57,19 @@ public class PersonService {
         if (request.hasAddress()) {
             existing.updateAddress(request.street(), request.city(), request.country(), request.zipCode());
         }
-        return repository.save(existing);
+        // Dirty checking by JPA — no explicit save() needed for managed entities
+        return existing;
     }
 
     @Transactional
     public void delete(String ownerSubject, Long id) {
-        findById(ownerSubject, id);
-        repository.deleteById(id);
+        Person person = findById(ownerSubject, id);
+        long reminderCount = reminderRepository.countByPersonIdAndTenantIdAndOwnerSubject(
+            person.getId(), person.getTenant().getId(), ownerSubject);
+        if (reminderCount > 0) {
+            throw new IllegalStateException(
+                "Cannot delete person: " + reminderCount + " reminder(s) still reference it. Delete reminders first.");
+        }
+        repository.deleteByIdAndTenantIdAndOwnerSubject(id, person.getTenant().getId(), ownerSubject);
     }
 }

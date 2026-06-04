@@ -13,8 +13,8 @@ import pl.piomin.services.api.entity.Tenant;
 import pl.piomin.services.api.repository.PersonRepository;
 import pl.piomin.services.api.repository.ReminderRepository;
 import pl.piomin.services.api.tenancy.TenantContextHolder;
+import pl.piomin.services.api.web.ReminderStateException;
 
-import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 
@@ -30,11 +30,6 @@ public class ReminderService {
         this.personRepository = personRepository;
     }
 
-    public List<Reminder> findAll(String ownerSubject) {
-        Tenant tenant = TenantContextHolder.getCurrentOrThrow();
-        return repository.findAllByTenantIdAndOwnerSubject(tenant.getId(), ownerSubject);
-    }
-
     public Page<Reminder> findAll(String ownerSubject, Pageable pageable) {
         Tenant tenant = TenantContextHolder.getCurrentOrThrow();
         return repository.findAllByTenantIdAndOwnerSubject(tenant.getId(), ownerSubject, pageable);
@@ -44,14 +39,6 @@ public class ReminderService {
         Tenant tenant = TenantContextHolder.getCurrentOrThrow();
         return repository.findByIdAndTenantIdAndOwnerSubject(id, tenant.getId(), ownerSubject)
             .orElseThrow(() -> new NoSuchElementException("Reminder not found: " + id));
-    }
-
-    public List<Reminder> findByPersonId(String ownerSubject, Long personId) {
-        Tenant tenant = TenantContextHolder.getCurrentOrThrow();
-        if (!personRepository.existsByIdAndTenantIdAndOwnerSubject(personId, tenant.getId(), ownerSubject)) {
-            throw new NoSuchElementException("Person not found: " + personId);
-        }
-        return repository.findByPersonIdAndTenantIdAndOwnerSubject(personId, tenant.getId(), ownerSubject);
     }
 
     public Page<Reminder> findByPersonId(String ownerSubject, Long personId, Pageable pageable) {
@@ -81,29 +68,36 @@ public class ReminderService {
 
         existing.updateDetails(request.title(), request.description());
 
-        if (!Objects.equals(request.remindAt(), existing.getRemindAt())) {
-            existing.reschedule(request.remindAt());
+        try {
+            if (!Objects.equals(request.remindAt(), existing.getRemindAt())) {
+                existing.reschedule(request.remindAt());
+            }
+            if (request.priority() != null && request.priority() != existing.getPriority()) {
+                existing.changePriority(request.priority());
+            }
+            if (request.status() != null && request.status() != existing.getStatus()) {
+                applyStatusTransition(existing, request.status());
+            }
+        } catch (IllegalStateException ex) {
+            // Domain entity throws IllegalStateException for invalid transitions;
+            // re-wrap as ReminderStateException so the handler maps to HTTP 422.
+            throw new ReminderStateException(ex.getMessage());
         }
-        if (request.priority() != null && request.priority() != existing.getPriority()) {
-            existing.changePriority(request.priority());
-        }
-        if (request.status() != null && request.status() != existing.getStatus()) {
-            applyStatusTransition(existing, request.status());
-        }
-        return repository.save(existing);
+        // Dirty checking by JPA — no explicit save() needed for managed entities
+        return existing;
     }
 
     @Transactional
     public void delete(String ownerSubject, Long id) {
-        findById(ownerSubject, id);
-        repository.deleteById(id);
+        Reminder reminder = findById(ownerSubject, id);
+        repository.deleteByIdAndTenantIdAndOwnerSubject(id, reminder.getTenant().getId(), ownerSubject);
     }
 
     private void applyStatusTransition(Reminder existing, ReminderStatus target) {
         switch (target) {
             case COMPLETED -> existing.markCompleted();
             case CANCELLED -> existing.cancel();
-            case PENDING -> throw new IllegalStateException(
+            case PENDING -> throw new ReminderStateException(
                 "Cannot revert a reminder to PENDING from " + existing.getStatus());
         }
     }

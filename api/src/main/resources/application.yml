@@ -1,12 +1,18 @@
 spring:
   application:
     name: person-api
+  # No default active profile. Base config below is prod-safe (validate, Flyway enabled).
+  # Local development must opt in: SPRING_PROFILES_ACTIVE=dev or --spring.profiles.active=dev.
   profiles:
-    active: dev
+    active: ${SPRING_PROFILES_ACTIVE:}
   flyway:
     enabled: true
     locations: classpath:db/migration
     validate-on-migrate: true
+    # Disable Flyway clean in every environment — it drops all objects in the schema and is
+    # irrecoverable. Recent Flyway versions also default this to true, but pin it explicitly
+    # so an upgrade or accidental override cannot re-enable destructive cleans in prod.
+    clean-disabled: true
     # Allow upgrade from a pre-Flyway v1.0.7 schema: if a populated schema exists with no
     # flyway_schema_history table, Flyway creates the history at baseline-version and applies
     # migrations strictly newer than it. V1 is the v1.0.7 baseline, so existing prod schemas
@@ -15,8 +21,8 @@ spring:
     baseline-version: 1
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/persons}
-    username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:postgres}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
   jpa:
     # Safe default: validate schema on startup — schema must already exist (e.g. via Flyway/Liquibase or a DBA).
     # Override in the dev profile (application-dev.yml) with create-drop for local development.
@@ -39,11 +45,21 @@ spring:
 
 server:
   port: 8080
+  tomcat:
+    # Limit request body to 256 KB. No endpoint accepts large payloads; this guards against
+    # accidental or malicious oversized bodies consuming server resources.
+    max-http-form-post-size: 256KB
+    max-swallow-size: 256KB
   error:
     include-message: never
     include-stacktrace: never
     include-binding-errors: never
     include-exception: false
+
+spring.servlet.multipart:
+  # Multipart is not used by this API; keep limits tight.
+  max-file-size: 1KB
+  max-request-size: 64KB
 
 # ---- Actuator hardening (wire before adding spring-boot-starter-actuator) ----
 # When actuator is added to the classpath, these settings limit exposure to safe endpoints only.
@@ -58,8 +74,11 @@ management:
     health:
       show-details: never
 
+# ---- Tenancy ----
+# Set to false only in test config (application.yml under src/test/resources) to prevent
+# @WebMvcTest / @DataJpaTest slices from loading DefaultTenantInitializer (which needs a DB).
+# Do NOT disable this in the dev profile — DevTenantSeeder seeds the default tenant there.
 app:
-  tenant:
-    cache:
-      ttl-seconds: 60
-      max-entries: 1024
+  tenancy:
+    default-tenant:
+      enabled: true

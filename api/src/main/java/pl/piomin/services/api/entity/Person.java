@@ -123,6 +123,6 @@ public class Person {
 
     @Override
     public int hashCode() {
-        return id != null ? Objects.hash(id) : System.identityHashCode(this);
+        return id != null ? id.hashCode() : System.identityHashCode(this);
     }
 }
