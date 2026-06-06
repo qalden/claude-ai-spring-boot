@@ -44,7 +44,9 @@ export const LoginPage: React.FC = () => {
       login(data.access_token);
       navigate('/persons');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to login');
+      const errorMessage = err instanceof Error ? err.message : 'Failed to login';
+      console.error('Login error:', { error: err, message: errorMessage, keycloakUrl: KEYCLOAK_URL });
+      setError(errorMessage);
     } finally {
       setIsLoading(false);
     }
