@@ -139,7 +139,7 @@ class GlobalExceptionHandlerTest {
         when(personService.create(eq("u1"), any(PersonRequest.class)))
             .thenThrow(new ReminderStateException("Cannot revert a reminder to PENDING from CANCELLED"));
 
-        mockMvc.perform(post("/persons").with(jwt().jwt(j -> j.subject("u1")))
+        mockMvc.perform(post("/persons").with(TenantTestSupport.mintJwtPostProcessor("u1", "default"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"firstName\":\"a\",\"lastName\":\"b\",\"email\":\"a@b.com\"}"))
             .andExpect(status().isUnprocessableEntity())

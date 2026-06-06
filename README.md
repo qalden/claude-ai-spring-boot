@@ -2,7 +2,23 @@
 
 A multi-module Spring Boot 3.4.4 REST API exposing CRUD operations on `Person` and `Reminder` resources, secured with JWT/OAuth2 via Keycloak, backed by PostgreSQL, and deployable locally on Kubernetes using Skaffold.
 
-**Version:** 1.0.13
+**Version:** 1.0.14
+
+### v1.0.14 — Backend API Stabilization & Bug Fixes
+
+Test suite stabilization and critical bug fixes to unblock full integration test execution.
+
+**Key fixes:**
+
+- **Fixed compile error in test code:** Added missing `TenantTestSupport.mintJwtPostProcessor(String subject, String tenant)` helper method used by 10+ test classes. This method returns a Spring Security JWT `RequestPostProcessor` for MockMvc test requests. Without it, all tests failed to compile.
+- **Fixed duplicate Flyway migration:** Two SQL files both claimed version 5 (`V5__api_keys.sql` and `V5__add_reminder_person_index.sql`). Renamed the index migration to `V6__add_reminder_person_index.sql`, unblocking integration tests that rely on Flyway migration validation.
+
+**Test suite status:**
+- All 257 unit tests pass (4 intentionally skipped)
+- All 4 Testcontainers-based integration tests now pass (previously failing on duplicate migration)
+- Full CI suite runs to completion in CircleCI
+
+**No schema changes. No new features.**
 
 ### v1.0.13 — Code review findings addressed (review of pr-1 branch)
 

@@ -9,6 +9,8 @@ import pl.piomin.services.api.entity.TenantStatus;
 
 import java.lang.reflect.Field;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+
 /**
  * Shared test fixture for tenant setup.
  *
@@ -62,5 +64,17 @@ public final class TenantTestSupport {
             throw new RuntimeException("Could not set Tenant status reflectively", e);
         }
         return tenant;
+    }
+
+    /**
+     * Returns a Spring Security JWT request post-processor for test requests.
+     * Use in MockMvc test assertions to authenticate requests with a JWT token.
+     *
+     * @param subject the JWT subject (typically a user ID)
+     * @param tenant the tenant slug
+     * @return a RequestPostProcessor that adds JWT authentication headers
+     */
+    public static RequestPostProcessor mintJwtPostProcessor(String subject, String tenant) {
+        return jwt().jwt(j -> j.subject(subject).claim("tenant", tenant));
     }
 }
