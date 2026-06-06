@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/auth/useAuth';
-import { KEYCLOAK_URL } from '@/lib/constants';
+
+// Hardcoded Keycloak URL for reliability - matches docker-compose and .env
+const KEYCLOAK_URL = 'http://localhost:8080';
 
 export const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -24,8 +26,11 @@ export const LoginPage: React.FC = () => {
         password: password,
       });
 
+      const keycloakTokenUrl = `${KEYCLOAK_URL}/realms/spring-boot/protocol/openid-connect/token`;
+      console.log('Attempting login with URL:', keycloakTokenUrl);
+
       const response = await fetch(
-        `${KEYCLOAK_URL}/realms/spring-boot/protocol/openid-connect/token`,
+        keycloakTokenUrl,
         {
           method: 'POST',
           headers: {
@@ -45,7 +50,13 @@ export const LoginPage: React.FC = () => {
       navigate('/persons');
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to login';
-      console.error('Login error:', { error: err, message: errorMessage, keycloakUrl: KEYCLOAK_URL });
+      console.error('Login failed!', {
+        error: err,
+        message: errorMessage,
+        keycloakUrl: KEYCLOAK_URL,
+        attemptedUrl: `${KEYCLOAK_URL}/realms/spring-boot/protocol/openid-connect/token`,
+        expectedKeycloakPort: 8080,
+      });
       setError(errorMessage);
     } finally {
       setIsLoading(false);
