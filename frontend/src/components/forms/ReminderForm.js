@@ -1,0 +1,30 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import React from 'react';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { ReminderFormSchema } from '@/lib/validation';
+import { usePersons } from '@/api/hooks';
+import { Button } from '@/components/common/Button';
+import { FormFieldError } from './FormFieldError';
+import { cn } from '@/lib/cn';
+export const ReminderForm = ({ initialData, onSubmit, isLoading = false, apiErrors = {}, isEditing = false, }) => {
+    const { data: personsData } = usePersons(0, 100);
+    const { control, handleSubmit, formState: { errors }, setError } = useForm({
+        resolver: zodResolver(ReminderFormSchema),
+        defaultValues: {
+            title: initialData?.title || '',
+            description: initialData?.description || '',
+            remindAt: initialData?.remindAt || '',
+            priority: initialData?.priority || 'MEDIUM',
+            status: initialData?.status || 'PENDING',
+            personId: initialData?.personId || 0,
+        },
+    });
+    React.useEffect(() => {
+        Object.entries(apiErrors).forEach(([field, message]) => {
+            setError(field, { message });
+        });
+    }, [apiErrors, setError]);
+    return (_jsxs("form", { onSubmit: handleSubmit(onSubmit), className: "space-y-6", children: [_jsxs("div", { children: [_jsx("label", { htmlFor: "title", className: "block text-sm font-medium text-slate-700 mb-1", children: "Title *" }), _jsx(Controller, { name: "title", control: control, render: ({ field }) => (_jsx("input", { ...field, id: "title", type: "text", className: cn('w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition', errors.title ? 'border-red-500' : 'border-slate-300') })) }), _jsx(FormFieldError, { error: errors.title?.message })] }), _jsxs("div", { children: [_jsx("label", { htmlFor: "description", className: "block text-sm font-medium text-slate-700 mb-1", children: "Description" }), _jsx(Controller, { name: "description", control: control, render: ({ field }) => (_jsx("textarea", { ...field, id: "description", rows: 4, className: cn('w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition resize-none', errors.description ? 'border-red-500' : 'border-slate-300') })) }), _jsx(FormFieldError, { error: errors.description?.message })] }), _jsxs("div", { className: "grid grid-cols-1 md:grid-cols-2 gap-6", children: [_jsxs("div", { children: [_jsx("label", { htmlFor: "remindAt", className: "block text-sm font-medium text-slate-700 mb-1", children: "Remind At *" }), _jsx(Controller, { name: "remindAt", control: control, render: ({ field }) => (_jsx("input", { ...field, id: "remindAt", type: "datetime-local", className: cn('w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition', errors.remindAt ? 'border-red-500' : 'border-slate-300') })) }), _jsx(FormFieldError, { error: errors.remindAt?.message })] }), _jsxs("div", { children: [_jsx("label", { htmlFor: "priority", className: "block text-sm font-medium text-slate-700 mb-1", children: "Priority" }), _jsx(Controller, { name: "priority", control: control, render: ({ field }) => (_jsxs("select", { ...field, id: "priority", className: cn('w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition', errors.priority ? 'border-red-500' : 'border-slate-300'), children: [_jsx("option", { value: "", children: "No priority" }), _jsx("option", { value: "LOW", children: "Low" }), _jsx("option", { value: "MEDIUM", children: "Medium" }), _jsx("option", { value: "HIGH", children: "High" })] })) }), _jsx(FormFieldError, { error: errors.priority?.message })] })] }), _jsxs("div", { children: [_jsx("label", { htmlFor: "personId", className: "block text-sm font-medium text-slate-700 mb-1", children: "Person *" }), _jsx(Controller, { name: "personId", control: control, render: ({ field }) => (_jsxs("select", { ...field, id: "personId", value: field.value || '', onChange: (e) => field.onChange(Number(e.target.value)), className: cn('w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition', errors.personId ? 'border-red-500' : 'border-slate-300'), children: [_jsx("option", { value: "", children: "Select a person" }), personsData?.content?.map((person) => (_jsxs("option", { value: person.id, children: [person.firstName, " ", person.lastName, " (", person.email, ")"] }, person.id)))] })) }), _jsx(FormFieldError, { error: errors.personId?.message })] }), isEditing && (_jsxs("div", { children: [_jsx("label", { htmlFor: "status", className: "block text-sm font-medium text-slate-700 mb-1", children: "Status" }), _jsx(Controller, { name: "status", control: control, render: ({ field }) => (_jsxs("select", { ...field, id: "status", value: field.value || '', onChange: (e) => field.onChange(e.target.value || undefined), className: cn('w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition', errors.status ? 'border-red-500' : 'border-slate-300'), children: [_jsx("option", { value: "", children: "--" }), _jsx("option", { value: "PENDING", children: "Pending" }), _jsx("option", { value: "COMPLETED", children: "Completed" }), _jsx("option", { value: "CANCELLED", children: "Cancelled" })] })) }), _jsx(FormFieldError, { error: errors.status?.message })] })), _jsxs("div", { className: "flex gap-3 justify-end pt-6", children: [_jsx(Button, { variant: "outline", type: "button", disabled: isLoading, children: "Cancel" }), _jsx(Button, { type: "submit", variant: "primary", isLoading: isLoading, disabled: isLoading, children: isEditing ? 'Update Reminder' : 'Create Reminder' })] })] }));
+};
+//# sourceMappingURL=ReminderForm.js.map

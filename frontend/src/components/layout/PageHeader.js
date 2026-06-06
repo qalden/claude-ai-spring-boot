@@ -1,0 +1,6 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { Link } from 'react-router-dom';
+export const PageHeader = ({ title, breadcrumbs, action }) => {
+    return (_jsx("div", { className: "border-b border-slate-200", children: _jsxs("div", { className: "px-6 py-4", children: [breadcrumbs && breadcrumbs.length > 0 && (_jsx("nav", { "aria-label": "Breadcrumb", className: "flex items-center gap-2 mb-4 text-sm", children: breadcrumbs.map((crumb, i) => (_jsxs("div", { className: "flex items-center gap-2", children: [crumb.href ? (_jsx(Link, { to: crumb.href, className: "text-primary-600 hover:text-primary-700", children: crumb.label })) : (_jsx("span", { className: "text-slate-600", children: crumb.label })), i < breadcrumbs.length - 1 && _jsx("span", { className: "text-slate-400", children: "/" })] }, i))) })), _jsxs("div", { className: "flex items-center justify-between", children: [_jsx("h1", { className: "text-2xl font-bold text-slate-900", children: title }), action && _jsx("div", { children: action })] })] }) }));
+};
+//# sourceMappingURL=PageHeader.js.map

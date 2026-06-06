@@ -20,6 +20,24 @@ Test suite stabilization and critical bug fixes to unblock full integration test
 
 **No schema changes. No new features.**
 
+## Frontend Phase 5: Production & Deployment
+
+A fully containerized, production-ready React SPA with optimized bundle splitting, Docker multi-stage build, nginx reverse proxy, and Kubernetes manifests.
+
+**Key additions:**
+
+- **Code splitting via Vite `manualChunks`:** Vendor libraries (React, Router, Query, Forms, HTTP) are split into separate cacheable chunks, reducing the main app bundle from 397 KB to ~85 KB. Users downloading only changed code after updates.
+- **Multi-stage Dockerfile:** `node:20-alpine` builds the Vite app with Keycloak/API URLs baked in as build args; `nginx:1.27-alpine` serves the static dist/ folder with gzip compression, security headers, and SPA routing.
+- **nginx configuration:** Reverse proxies `/api/` to the backend, handles SPA client-side routing (`try_files $uri $uri/ /index.html`), sets immutable caching for versioned assets, and provides a `/healthz` endpoint for Docker and Kubernetes health checks.
+- **Docker Compose integration:** Frontend container builds on `docker-compose up`, uses `http://localhost:8080/api` and `http://localhost:8180` (Keycloak) for local development.
+- **Kubernetes manifests:** `frontend-deployment.yaml` and `frontend-service.yaml` define a 1-replica deployment with liveness/readiness probes.
+- **CI/CD extension:** New `docker-build` CircleCI job builds the production image with `/api` proxy (for in-cluster k8s deployment) and runs a smoke test against `/healthz`.
+
+**Deployment paths:**
+- **Local dev:** `npm run dev` on port 3000 (Vite dev server with hot reload)
+- **Docker Compose:** `docker-compose up frontend` — nginx-served SPA on `localhost:3000` with direct backend access
+- **Kubernetes:** `kubectl apply -f k8s/frontend-*.yaml` — nginx-served SPA with API proxied to `person-api:8080` via nginx
+
 ### v1.0.13 — Code review findings addressed (review of pr-1 branch)
 
 Security hardening, correctness fixes, and code quality improvements across HIGH, MEDIUM, and LOW priority findings from the pr-1 code review. No new features; no client-visible API changes (except HTTP 422 replacing 409 for Reminder state-machine violations).

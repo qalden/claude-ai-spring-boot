@@ -1,0 +1,95 @@
+version: 2.1
+
+jobs:
+  frontend:
+    docker:
+      - image: cimg/node:20.11
+    working_directory: ~/repo/frontend
+    steps:
+      - checkout:
+          path: ~/repo
+      - restore_cache:
+          keys:
+            - v1-deps-{{ checksum "package-lock.json" }}
+      - run:
+          name: Install dependencies
+          command: npm ci
+      - save_cache:
+          key: v1-deps-{{ checksum "package-lock.json" }}
+          paths:
+            - node_modules
+      - run:
+          name: Type check
+          command: npm run type-check
+      - run:
+          name: Tests
+          command: npm test -- --run
+      - run:
+          name: Build
+          command: npm run build
+
+  e2e:
+    docker:
+      - image: mcr.microsoft.com/playwright:v1.60.0-jammy
+    working_directory: ~/repo/frontend
+    environment:
+      CI: "true"
+    steps:
+      - checkout:
+          path: ~/repo
+      - restore_cache:
+          keys:
+            - v1-deps-{{ checksum "package-lock.json" }}
+      - run:
+          name: Install dependencies
+          command: npm ci
+      - save_cache:
+          key: v1-deps-{{ checksum "package-lock.json" }}
+          paths:
+            - node_modules
+      - run:
+          name: Run Playwright E2E tests
+          command: npx playwright test --reporter=dot
+      - store_artifacts:
+          path: playwright-report
+          destination: playwright-report
+      - store_artifacts:
+          path: test-results
+          destination: test-results
+
+  docker-build:
+    docker:
+      - image: cimg/node:20.11
+    working_directory: ~/repo
+    steps:
+      - checkout:
+          path: ~/repo
+      - setup_remote_docker:
+          docker_layer_caching: true
+      - run:
+          name: Build production Docker image
+          command: |
+            docker build \
+              --build-arg VITE_API_BASE_URL=/api \
+              --build-arg VITE_KEYCLOAK_URL=${VITE_KEYCLOAK_URL:-http://keycloak:8080} \
+              -t person-frontend:${CIRCLE_SHA1} \
+              -t person-frontend:latest \
+              ./frontend
+      - run:
+          name: Smoke-test container (/healthz)
+          command: |
+            docker run -d --name fe-smoke -p 3000:80 person-frontend:${CIRCLE_SHA1}
+            sleep 2
+            curl -f http://localhost:3000/healthz || exit 1
+            docker stop fe-smoke && docker rm fe-smoke
+
+workflows:
+  build-and-test:
+    jobs:
+      - frontend
+      - e2e:
+          requires:
+            - frontend
+      - docker-build:
+          requires:
+            - e2e
