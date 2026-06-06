@@ -19,7 +19,7 @@ export const LoginPage: React.FC = () => {
     try {
       const params = new URLSearchParams({
         grant_type: 'password',
-        client_id: 'person-api',
+        client_id: 'api-client',
         username: email,
         password: password,
       });
