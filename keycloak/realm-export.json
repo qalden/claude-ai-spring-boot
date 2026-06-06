@@ -11,13 +11,14 @@
     {
       "clientId": "api-client",
       "enabled": true,
-      "publicClient": false,
+      "publicClient": true,
       "directAccessGrantsEnabled": true,
       "standardFlowEnabled": true,
       "serviceAccountsEnabled": false,
       "redirectUris": [
         "http://localhost:8080/*",
         "http://localhost:8081/*",
+        "http://localhost:3000/*",
         "http://localhost:8080/swagger-ui/oauth2-redirect.html"
       ]
     },
@@ -48,7 +49,14 @@
       "emailVerified": true,
       "email": "testuser@example.com",
       "firstName": "Test",
-      "lastName": "User"
+      "lastName": "User",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "password",
+          "temporary": false
+        }
+      ]
     }
   ]
 }
