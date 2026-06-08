@@ -129,7 +129,12 @@
       "Bash(curl -s \"http://keycloak:8080/realms/spring-boot/protocol/openid-connect/certs\")",
       "Bash(curl -s \"http://localhost:8000/realms/spring-boot/protocol/openid-connect/certs\")",
       "Bash(curl -s \"http://localhost:8000/realms/spring-boot/.well-known/openid-configuration\")",
-      "Bash(curl -s -X POST http://localhost:8000/realms/spring-boot/protocol/openid-connect/token -H 'Content-Type: application/x-www-form-urlencoded' -d 'client_id=api-client&username=testuser&password=password&grant_type=password')"
+      "Bash(curl -s -X POST http://localhost:8000/realms/spring-boot/protocol/openid-connect/token -H 'Content-Type: application/x-www-form-urlencoded' -d 'client_id=api-client&username=testuser&password=password&grant_type=password')",
+      "Bash(curl -s -I http://localhost:8000/health)",
+      "Bash(curl -s -I http://localhost:8000/)",
+      "Bash(curl -s -I http://localhost:8000/realms/spring-boot)",
+      "Bash(curl -s -X POST http://localhost:8000/realms/spring-boot/protocol/openid-connect/token -H 'Content-Type: application/x-www-form-urlencoded' -d 'client_id=api-client&username=testuser@example.com&password=password&grant_type=password')",
+      "Bash(curl -v http://localhost:8000/health)"
     ]
   }
 }
