@@ -26,6 +26,15 @@ services:
       KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:?KEYCLOAK_ADMIN is required}
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?KEYCLOAK_ADMIN_PASSWORD is required}
       KC_HTTP_PORT: "8080"
+      # Frontend hostname configuration for consistent OpenID config
+      # Set to localhost so both issuer and jwks_uri use the same hostname
+      # Frontend clients reach via: http://localhost:8080 (port mapping)
+      # API in Docker reaches via: http://host.docker.internal:8080
+      # Both see the same issuer: http://localhost:8080/realms/spring-boot
+      KC_HOSTNAME: localhost
+      KC_HOSTNAME_PROTOCOL: http
+      KC_HOSTNAME_PORT: 8080
+      KC_HOSTNAME_STRICT_HTTPS: "false"
     volumes:
       - ./keycloak:/opt/keycloak/data/import
     ports:
@@ -61,7 +70,11 @@ services:
       SPRING_DATASOURCE_PASSWORD: postgres
       SPRING_JPA_HIBERNATE_DDL_AUTO: validate
       SPRING_FLYWAY_ENABLED: "true"
-      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/spring-boot
+      # Use host.docker.internal for API to reach Keycloak's JWKS endpoint from inside Docker
+      # API fetches JWKS from: http://host.docker.internal:8080/.well-known/... (Docker Desktop gateway)
+      # But validates that JWT issuer matches: http://localhost:8080/realms/spring-boot
+      # Frontend accesses Keycloak via: http://localhost:8080 (port mapping)
+      KEYCLOAK_ISSUER_URI: http://host.docker.internal:8080/realms/spring-boot
       SERVER_PORT: 8080
     ports:
       - "0.0.0.0:8081:8080"

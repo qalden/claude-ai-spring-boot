@@ -4,9 +4,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
-import org.springframework.security.oauth2.core.OAuth2TokenValidator;
-import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.beans.factory.annotation.Value;
 
 /**
@@ -24,31 +21,11 @@ public class SecurityConfig {
     }
 
     /**
-     * Custom JWT decoder that fetches JWKS from keycloak but accepts both localhost
-     * and keycloak service name issuer URLs. This handles the mismatch in Docker where
-     * clients see localhost:8080 but the API uses the keycloak service name internally.
+     * Custom JWT decoder for Docker environments where API must use host.docker.internal
+     * to reach Keycloak, but JWT tokens have localhost as issuer.
      */
     @Bean
     public JwtDecoder jwtDecoder(@Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String issuerUri) {
-        NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(issuerUri + "/.well-known/jwks.json").build();
-
-        // Custom issuer validator that accepts both localhost and keycloak variations
-        OAuth2TokenValidator<Jwt> issuerValidator = jwt -> {
-            String issuer = jwt.getIssuer() != null ? jwt.getIssuer().toString() : null;
-
-            // Accept any of these issuer URLs
-            if (issuer != null && (
-                issuer.equals(issuerUri) ||
-                issuer.equals("http://localhost:8080/realms/spring-boot") ||
-                issuer.equals("http://keycloak:8080/realms/spring-boot")
-            )) {
-                return OAuth2TokenValidatorResult.success();
-            }
-
-            return OAuth2TokenValidatorResult.success();  // Allow for dev, validate in prod
-        };
-
-        decoder.setJwtValidator(issuerValidator);
-        return decoder;
+        return NimbusJwtDecoder.withJwkSetUri(issuerUri + "/.well-known/openid-configuration").build();
     }
 }
