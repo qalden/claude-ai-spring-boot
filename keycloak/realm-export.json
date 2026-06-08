@@ -36,7 +36,10 @@
           "config": {
             "claim.name": "aud",
             "claim.value": "person-api",
-            "claim.value.type": "String"
+            "claim.value.type": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
           }
         },
         {
@@ -47,7 +50,10 @@
           "config": {
             "claim.name": "tenant",
             "claim.value": "default",
-            "claim.value.type": "String"
+            "claim.value.type": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
           }
         }
       ]
