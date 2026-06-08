@@ -134,7 +134,10 @@
       "Bash(curl -s -I http://localhost:8000/)",
       "Bash(curl -s -I http://localhost:8000/realms/spring-boot)",
       "Bash(curl -s -X POST http://localhost:8000/realms/spring-boot/protocol/openid-connect/token -H 'Content-Type: application/x-www-form-urlencoded' -d 'client_id=api-client&username=testuser@example.com&password=password&grant_type=password')",
-      "Bash(curl -v http://localhost:8000/health)"
+      "Bash(curl -v http://localhost:8000/health)",
+      "Bash(curl -s http://localhost:8080/auth/admin/realms/spring-boot)",
+      "Bash(curl -s http://localhost:8080/health)",
+      "Bash(curl -s http://localhost:8080/realms/spring-boot)"
     ]
   }
 }
