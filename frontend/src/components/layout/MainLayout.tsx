@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/auth/useAuth';
 
 interface MainLayoutProps {
@@ -8,13 +8,21 @@ interface MainLayoutProps {
 
 export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const { logout, getCurrentUser } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
 
   const user = getCurrentUser();
   const userInitials = user?.sub?.substring(0, 2).toUpperCase() || 'U';
 
   const isActive = (path: string) => location.pathname.startsWith(path);
+
+  const handleLogout = () => {
+    logout();
+    setUserMenuOpen(false);
+    navigate('/login', { replace: true });
+  };
 
   const navItems = [
     { label: 'Contacts', href: '/persons' },
@@ -66,7 +74,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
 
           <div className="px-4 py-4 border-t border-slate-200">
             <button
-              onClick={logout}
+              onClick={handleLogout}
               className="w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 rounded-lg transition-colors"
             >
               Sign out
@@ -92,16 +100,41 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
               </svg>
             </button>
 
-            <div className="flex items-center gap-4 ml-auto">
-              <div className="flex items-center gap-3">
+            <div className="flex items-center gap-4 ml-auto relative">
+              <button
+                onClick={() => setUserMenuOpen(!userMenuOpen)}
+                className="flex items-center gap-3 p-2 hover:bg-slate-50 rounded-lg transition-colors"
+              >
                 <div className="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center text-primary-600 font-medium text-sm">
                   {userInitials}
                 </div>
                 <div className="hidden sm:block text-sm">
                   <p className="font-medium text-slate-900">{user?.sub || 'User'}</p>
-                  <p className="text-xs text-slate-500">{user?.tenant || 'Tenant'}</p>
+                  <p className="text-xs text-slate-500">{user?.email || user?.tenant || 'Tenant'}</p>
                 </div>
-              </div>
+              </button>
+
+              {/* User dropdown menu */}
+              {userMenuOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setUserMenuOpen(false)}
+                  />
+                  <div className="absolute top-16 right-0 w-48 bg-white rounded-lg shadow-lg border border-slate-200 z-50">
+                    <div className="px-4 py-3 border-b border-slate-100">
+                      <p className="font-medium text-slate-900 text-sm">{user?.sub || 'User'}</p>
+                      <p className="text-xs text-slate-500">{user?.email || user?.preferred_username || 'user@example.com'}</p>
+                    </div>
+                    <button
+                      onClick={handleLogout}
+                      className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
+                    >
+                      Sign out
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </header>
