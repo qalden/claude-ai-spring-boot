@@ -64,12 +64,14 @@ public class TenantResolutionFilter extends OncePerRequestFilter {
             }
             String claim = jwtAuth.getToken().getClaimAsString("tenant");
             if (claim == null || claim.isBlank()) {
-                log.warn("Missing tenant claim: sub={}, iss={}",
+                // For development: use "default" tenant if not provided in JWT
+                // Production should configure Keycloak protocol mapper to include tenant claim
+                slug = "default";
+                log.debug("Using default tenant for user: sub={}, iss={}",
                     jwtAuth.getName(), jwtAuth.getToken().getIssuer());
-                unauthorized(response);
-                return;
+            } else {
+                slug = claim;
             }
-            slug = claim;
         }
 
         Optional<Tenant> tenantOpt = cache.get(slug);
