@@ -102,7 +102,25 @@
       "Bash(curl -s postgres://postgres:postgres@localhost:5432/persons -X GET)",
       "Bash(curl -s -o /dev/null -w \"HTTP %{http_code}\\\\n\" http://localhost:8080/realms/spring-boot)",
       "Bash(curl -s http://localhost:8081/actuator/health)",
-      "Bash(curl -s -o /dev/null -w \"HTTP %{http_code}\\\\n\" http://localhost:8081/api/persons)"
+      "Bash(curl -s -o /dev/null -w \"HTTP %{http_code}\\\\n\" http://localhost:8081/api/persons)",
+      "Bash(docker-compose build *)",
+      "Bash(curl -s -w \"\\\\nHTTP Status: %{http_code}\\\\n\" http://localhost:8081/api/persons)",
+      "Bash(docker-compose exec *)",
+      "Bash(curl -s -H \"Cache-Control: no-cache\" http://localhost:3000/)",
+      "Bash(netstat -tlnp)",
+      "Bash(kill -9 93528)",
+      "Bash(curl -s -X POST http://localhost:8080/realms/master/protocol/openid-connect/token -d 'client_id=admin-cli&username=admin&password=admin&grant_type=password')",
+      "Bash(docker-compose restart *)",
+      "Bash(docker volume *)",
+      "Bash(curl -s -X POST http://localhost:8080/realms/spring-boot/protocol/openid-connect/token -H \"Content-Type: application/x-www-form-urlencoded\" -d \"client_id=api-client&username=testuser&password=password&grant_type=password&client_secret=dev-secret\")",
+      "Bash(curl -s -X POST http://localhost:8080/realms/master/protocol/openid-connect/token -H \"Content-Type: application/x-www-form-urlencoded\" -d \"client_id=admin-cli&username=admin&password=admin&grant_type=password\")",
+      "Bash(curl -s -X POST http://localhost:8080/realms/master/protocol/openid-connect/token -H 'Content-Type: application/x-www-form-urlencoded' -d 'client_id=admin-cli&username=admin&password=admin&grant_type=password')",
+      "Bash(curl -s -X POST http://localhost:8080/realms/spring-boot/protocol/openid-connect/token -H 'Content-Type: application/x-www-form-urlencoded' -d 'client_id=api-client&username=testuser&password=password&grant_type=password')",
+      "Bash(curl -s http://localhost:8081/api/persons -w \"\\\\nHTTP %{http_code}\\\\n\")",
+      "Bash(curl -v -X POST http://localhost:8080/realms/spring-boot/protocol/openid-connect/token -H 'Content-Type: application/x-www-form-urlencoded' -d 'client_id=api-client&username=testuser&password=password&grant_type=password')",
+      "Bash(curl -s http://localhost:8080/admin/realms/spring-boot/clients?clientId=api-client)",
+      "Bash(curl -s -o /dev/null -w 'HTTP Status: %{http_code}\\\\n' -X POST http://localhost:8080/realms/spring-boot/protocol/openid-connect/token -H 'Content-Type: application/x-www-form-urlencoded' -d 'client_id=api-client&username=testuser&password=password&grant_type=password')",
+      "Bash(curl -s -I http://localhost:8081/actuator/health)"
     ]
   }
 }

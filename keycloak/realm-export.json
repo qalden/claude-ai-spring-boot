@@ -26,6 +26,17 @@
         "http://localhost:8080",
         "http://localhost:8081",
         "+"
+      ],
+      "protocolMappers": [
+        {
+          "name": "aud",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "person-api"
+          }
+        }
       ]
     },
     {
