@@ -17,7 +17,7 @@ import pl.piomin.services.api.security.CurrentUser;
 import pl.piomin.services.api.service.PersonService;
 
 @RestController
-@RequestMapping("/persons")
+@RequestMapping("/api/persons")
 @Tag(name = "Person", description = "Person management API")
 public class PersonController {
 
