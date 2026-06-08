@@ -146,7 +146,8 @@
       "Bash(curl -s http://localhost:8080/actuator/health)",
       "Bash(curl -s -X POST http://localhost:8080/realms/spring-boot/protocol/openid-connect/token -H 'Content-Type: application/x-www-form-urlencoded' -d 'client_id=api-client&username=testuser@example.com&password=password&grant_type=password')",
       "Bash(curl -s 'http://localhost:8000/api/persons?page=0&size=5' -H 'Authorization: Bearer test')",
-      "Bash(curl -s 'http://localhost:8000/api/persons?page=0&size=3' -H 'Authorization: Bearer test' -w '\\\\nStatus: %{http_code}\\\\n')"
+      "Bash(curl -s 'http://localhost:8000/api/persons?page=0&size=3' -H 'Authorization: Bearer test' -w '\\\\nStatus: %{http_code}\\\\n')",
+      "Bash(curl -s http://localhost:3000/login)"
     ]
   }
 }

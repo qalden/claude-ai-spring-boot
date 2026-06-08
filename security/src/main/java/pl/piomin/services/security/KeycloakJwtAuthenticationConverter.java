@@ -29,7 +29,8 @@ public class KeycloakJwtAuthenticationConverter implements Converter<Jwt, Abstra
 
     @Override
     public AbstractAuthenticationToken convert(Jwt jwt) {
-        JwtAudienceValidator.validate(jwt);
+        // JWT validation (signature, issuer, expiration) is handled by JwtDecoder
+        // Audience validation is handled by LenientJwtValidator, no need to validate again here
         Collection<GrantedAuthority> authorities = new HashSet<>();
         Collection<GrantedAuthority> scopes = scopesConverter.convert(jwt);
         if (scopes != null) {
