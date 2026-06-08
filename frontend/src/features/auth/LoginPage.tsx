@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/auth/useAuth';
 
-// Hardcoded Keycloak URL for reliability - matches docker-compose and .env
-const KEYCLOAK_URL = 'http://localhost:8080';
+// Import from constants which uses nginx reverse proxy
+import { KEYCLOAK_URL } from '@/lib/constants';
 
 export const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('');

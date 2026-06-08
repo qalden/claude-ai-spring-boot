@@ -21,11 +21,11 @@ public class SecurityConfig {
     }
 
     /**
-     * Custom JWT decoder for Docker environments where API must use host.docker.internal
-     * to reach Keycloak, but JWT tokens have localhost as issuer.
+     * Custom JWT decoder that fetches JWKS from the correct endpoint.
+     * Spring Security automatically discovers the jwks_uri from the OpenID configuration.
      */
     @Bean
     public JwtDecoder jwtDecoder(@Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String issuerUri) {
-        return NimbusJwtDecoder.withJwkSetUri(issuerUri + "/.well-known/openid-configuration").build();
+        return NimbusJwtDecoder.withIssuerLocation(issuerUri).build();
     }
 }

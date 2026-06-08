@@ -36,6 +36,17 @@
           "config": {
             "included.client.audience": "person-api"
           }
+        },
+        {
+          "name": "tenant",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "tenant",
+            "claim.value": "default-tenant",
+            "claim.value.type": "String"
+          }
         }
       ]
     },
