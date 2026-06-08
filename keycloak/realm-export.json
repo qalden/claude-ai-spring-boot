@@ -31,10 +31,12 @@
         {
           "name": "aud",
           "protocol": "openid-connect",
-          "protocolMapper": "oidc-audience-mapper",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
           "consentRequired": false,
           "config": {
-            "included.client.audience": "person-api"
+            "claim.name": "aud",
+            "claim.value": "person-api",
+            "claim.value.type": "String"
           }
         },
         {
@@ -44,7 +46,7 @@
           "consentRequired": false,
           "config": {
             "claim.name": "tenant",
-            "claim.value": "default-tenant",
+            "claim.value": "default",
             "claim.value.type": "String"
           }
         }
