@@ -22,24 +22,33 @@ const personSchema = z.object({
   firstName: z.string().min(1, 'First name is required').max(100),
   lastName: z.string().min(1, 'Last name is required').max(100),
   email: z.string().email('Invalid email address').max(255),
-  phone: z.string().max(30).optional().or(z.literal('')),
-  birthDate: z.string().optional().or(z.literal('')),
-  gender: z.enum(['MALE', 'FEMALE', 'OTHER']).optional().or(z.literal('')),
-  street: z.string().max(255).optional().or(z.literal('')),
-  city: z.string().max(100).optional().or(z.literal('')),
+  phone: z.string().max(30).optional(),
+  birthDate: z.string().optional(),
+  gender: z.enum(['MALE', 'FEMALE', 'OTHER']).optional(),
+  street: z.string().max(255).optional(),
+  city: z.string().max(100).optional(),
   country: z
     .string()
     .regex(/^[A-Z]{2}$/, '2 uppercase letters')
-    .optional()
-    .or(z.literal('')),
+    .optional(),
   zipCode: z
     .string()
     .regex(/^[0-9]{5,10}$/, '5-10 digits')
-    .optional()
-    .or(z.literal('')),
+    .optional(),
 });
 
-type PersonFormData = z.infer<typeof personSchema>;
+type PersonFormData = {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone?: string;
+  birthDate?: string;
+  gender?: 'MALE' | 'FEMALE' | 'OTHER';
+  street?: string;
+  city?: string;
+  country?: string;
+  zipCode?: string;
+};
 
 interface PersonFormProps {
   initialValues?: PersonRequest;
@@ -63,28 +72,29 @@ export function PersonForm({
       firstName: '',
       lastName: '',
       email: '',
-      phone: '',
-      birthDate: '',
+      phone: undefined,
+      birthDate: undefined,
       gender: undefined,
-      street: '',
-      city: '',
-      country: '',
-      zipCode: '',
+      street: undefined,
+      city: undefined,
+      country: undefined,
+      zipCode: undefined,
     },
   });
 
   const onSubmitHandler: SubmitHandler<PersonFormData> = async (data) => {
+    // Convert empty strings to undefined for optional fields
     const cleanedData: PersonRequest = {
       firstName: data.firstName,
       lastName: data.lastName,
       email: data.email,
-      ...(data.phone && { phone: data.phone }),
-      ...(data.birthDate && { birthDate: data.birthDate }),
+      ...(data.phone && data.phone.trim() && { phone: data.phone }),
+      ...(data.birthDate && data.birthDate.trim() && { birthDate: data.birthDate }),
       ...(data.gender && { gender: data.gender }),
-      ...(data.street && { street: data.street }),
-      ...(data.city && { city: data.city }),
-      ...(data.country && { country: data.country }),
-      ...(data.zipCode && { zipCode: data.zipCode }),
+      ...(data.street && data.street.trim() && { street: data.street }),
+      ...(data.city && data.city.trim() && { city: data.city }),
+      ...(data.country && data.country.trim() && { country: data.country }),
+      ...(data.zipCode && data.zipCode.trim() && { zipCode: data.zipCode }),
     };
     await onSubmit(cleanedData);
   };

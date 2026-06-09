@@ -1,4 +1,4 @@
-import React, { useMemo, useLayoutEffect } from 'react';
+import React, { useMemo, useLayoutEffect, useCallback } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -11,12 +11,13 @@ import {
 } from 'react-native';
 import { Button } from 'react-native-paper';
 import Toast from 'react-native-toast-message';
+import { useQueryClient } from '@tanstack/react-query';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { usePerson, useDeletePerson } from '../../api/hooks/usePersons';
 import { useReminders, useUpdateReminder } from '../../api/hooks/useReminders';
 import { getAvatarColor, getInitials } from '../../utils/avatarColor';
 import { mapApiError } from '../../utils/errorMapper';
-import type { ReminderResponse } from '../../api/types';
+import type { ReminderResponse, ReminderStatus } from '../../api/types';
 
 type ContactDetailScreenProps = NativeStackScreenProps<
   any,
@@ -119,7 +120,7 @@ export function ContactDetailScreen({
         ),
       });
     }
-  }, [navigation, person, handleDelete]);
+  }, [navigation, person?.id]);
 
   if (isPersonLoading) {
     return (
@@ -202,72 +203,32 @@ interface ReminderRowProps {
 
 function ReminderRow({ reminder, onPress }: ReminderRowProps) {
   const updateReminderMutation = useUpdateReminder(reminder.id);
+  const queryClient = useQueryClient();
 
-  const handleCompleteReminder = async () => {
-    try {
-      await updateReminderMutation.mutateAsync({
-        title: reminder.title,
-        description: reminder.description,
-        remindAt: reminder.remindAt,
-        priority: reminder.priority,
-        status: 'COMPLETED',
-      });
-      Toast.show({
-        type: 'success',
-        text1: 'Reminder completed',
-      });
-    } catch (error) {
-      Toast.show({
-        type: 'error',
-        text1: 'Error',
-        text2: 'Failed to complete reminder',
-      });
-    }
-  };
-
-  const handleCancelReminder = async () => {
-    try {
-      await updateReminderMutation.mutateAsync({
-        title: reminder.title,
-        description: reminder.description,
-        remindAt: reminder.remindAt,
-        priority: reminder.priority,
-        status: 'CANCELLED',
-      });
-      Toast.show({
-        type: 'success',
-        text1: 'Reminder cancelled',
-      });
-    } catch (error) {
-      Toast.show({
-        type: 'error',
-        text1: 'Error',
-        text2: 'Failed to cancel reminder',
-      });
-    }
-  };
-
-  const handleReopenReminder = async () => {
-    try {
-      await updateReminderMutation.mutateAsync({
-        title: reminder.title,
-        description: reminder.description,
-        remindAt: reminder.remindAt,
-        priority: reminder.priority,
-        status: 'PENDING',
-      });
-      Toast.show({
-        type: 'success',
-        text1: 'Reminder reopened',
-      });
-    } catch (error) {
-      Toast.show({
-        type: 'error',
-        text1: 'Error',
-        text2: 'Failed to reopen reminder',
-      });
-    }
-  };
+  const handleUpdateStatus = useCallback(
+    async (newStatus: ReminderStatus) => {
+      try {
+        await updateReminderMutation.mutateAsync({
+          title: reminder.title,
+          description: reminder.description,
+          remindAt: reminder.remindAt,
+          priority: reminder.priority,
+          status: newStatus,
+        });
+        Toast.show({
+          type: 'success',
+          text1: `Reminder ${newStatus.toLowerCase()}`,
+        });
+        queryClient.invalidateQueries({ queryKey: ['reminders'] });
+      } catch (err) {
+        Toast.show({
+          type: 'error',
+          text1: mapApiError(err),
+        });
+      }
+    },
+    [reminder, updateReminderMutation, queryClient]
+  );
 
   return (
     <View style={styles.reminderRowContainer}>
@@ -297,7 +258,7 @@ function ReminderRow({ reminder, onPress }: ReminderRowProps) {
         <View style={styles.actionChips}>
           <Pressable
             style={[styles.chip, styles.completeChip]}
-            onPress={handleCompleteReminder}
+            onPress={() => handleUpdateStatus('COMPLETED')}
             disabled={updateReminderMutation.isPending}
           >
             <Text style={styles.chipText}>
@@ -306,7 +267,7 @@ function ReminderRow({ reminder, onPress }: ReminderRowProps) {
           </Pressable>
           <Pressable
             style={[styles.chip, styles.cancelChip]}
-            onPress={handleCancelReminder}
+            onPress={() => handleUpdateStatus('CANCELLED')}
             disabled={updateReminderMutation.isPending}
           >
             <Text style={styles.chipText}>
@@ -320,7 +281,7 @@ function ReminderRow({ reminder, onPress }: ReminderRowProps) {
         <View style={styles.actionChips}>
           <Pressable
             style={[styles.chip, styles.reopenChip]}
-            onPress={handleReopenReminder}
+            onPress={() => handleUpdateStatus('PENDING')}
             disabled={updateReminderMutation.isPending}
           >
             <Text style={styles.chipText}>
