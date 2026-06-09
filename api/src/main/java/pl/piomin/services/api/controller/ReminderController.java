@@ -18,7 +18,7 @@ import pl.piomin.services.api.security.CurrentUser;
 import pl.piomin.services.api.service.ReminderService;
 
 @RestController
-@RequestMapping("/api/reminders")
+@RequestMapping("/api/v1/reminders")
 @Tag(name = "Reminder", description = "Reminder management API")
 public class ReminderController {
 

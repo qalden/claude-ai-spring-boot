@@ -81,7 +81,7 @@ class ApiKeyControllerTest {
             .thenReturn(new ApiKeyMinter.Result(saved, "pak_kid_secret"));
         when(repository.save(any())).thenReturn(saved);
 
-        mockMvc.perform(post("/api-keys")
+        mockMvc.perform(post("/api/v1/api-keys")
                 .with(jwtAs("alice"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(new CreateApiKeyRequest("ci-bot"))))
@@ -93,7 +93,7 @@ class ApiKeyControllerTest {
 
     @Test
     void post_blankLabel_returns400() throws Exception {
-        mockMvc.perform(post("/api-keys")
+        mockMvc.perform(post("/api/v1/api-keys")
                 .with(jwtAs("alice"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"label\":\"\"}"))
@@ -107,7 +107,7 @@ class ApiKeyControllerTest {
         Page<ApiKey> page = new PageImpl<>(List.of(k), PageRequest.of(0, 20), 1);
         when(repository.findByTenantAndOwnerSubject(eq(tenant), eq("alice"), any())).thenReturn(page);
 
-        mockMvc.perform(get("/api-keys").with(jwtAs("alice")))
+        mockMvc.perform(get("/api/v1/api-keys").with(jwtAs("alice")))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content[0].keyId").value("kid"))
             .andExpect(jsonPath("$.content[0].plaintext").doesNotExist())
@@ -122,7 +122,7 @@ class ApiKeyControllerTest {
         when(repository.findByIdAndTenantAndOwnerSubject(7L, tenant, "alice"))
             .thenReturn(Optional.of(k));
 
-        mockMvc.perform(delete("/api-keys/7").with(jwtAs("alice")))
+        mockMvc.perform(delete("/api/v1/api-keys/7").with(jwtAs("alice")))
             .andExpect(status().isNoContent());
 
         assertThat(k.getRevokedAt()).isNotNull();
@@ -134,7 +134,7 @@ class ApiKeyControllerTest {
         when(repository.findByIdAndTenantAndOwnerSubject(99L, tenant, "alice"))
             .thenReturn(Optional.empty());
 
-        mockMvc.perform(delete("/api-keys/99").with(jwtAs("alice")))
+        mockMvc.perform(delete("/api/v1/api-keys/99").with(jwtAs("alice")))
             .andExpect(status().isNotFound());
     }
 
@@ -146,7 +146,7 @@ class ApiKeyControllerTest {
         when(repository.findByIdAndTenantAndOwnerSubject(7L, tenant, "alice"))
             .thenReturn(Optional.of(k));
 
-        mockMvc.perform(delete("/api-keys/7").with(jwtAs("alice")))
+        mockMvc.perform(delete("/api/v1/api-keys/7").with(jwtAs("alice")))
             .andExpect(status().isNotFound());
     }
 

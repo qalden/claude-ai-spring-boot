@@ -91,7 +91,7 @@ class PersonControllerTest {
         Page<Person> page = new PageImpl<>(List.of(person(SUBJECT_U1, "john@example.com")), PageRequest.of(0, 20), 1);
         when(personService.findAll(eq(SUBJECT_U1), any(Pageable.class))).thenReturn(page);
 
-        mockMvc.perform(get("/persons").with(jwtAs(SUBJECT_U1)))
+        mockMvc.perform(get("/api/v1/persons").with(jwtAs(SUBJECT_U1)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content").isArray())
             .andExpect(jsonPath("$.totalElements").value(1))
@@ -105,7 +105,7 @@ class PersonControllerTest {
         Page<Person> emptyPage = new PageImpl<>(List.of(), PageRequest.of(5, 20), 0);
         when(personService.findAll(eq(SUBJECT_U1), any(Pageable.class))).thenReturn(emptyPage);
 
-        mockMvc.perform(get("/persons").param("page", "5").with(jwtAs(SUBJECT_U1)))
+        mockMvc.perform(get("/api/v1/persons").param("page", "5").with(jwtAs(SUBJECT_U1)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content").isEmpty())
             .andExpect(jsonPath("$.totalElements").value(0));
@@ -116,13 +116,13 @@ class PersonControllerTest {
         Page<Person> page = new PageImpl<>(List.of(), PageRequest.of(0, 100), 0);
         when(personService.findAll(eq(SUBJECT_U1), any(Pageable.class))).thenReturn(page);
 
-        mockMvc.perform(get("/persons").param("size", "999").with(jwtAs(SUBJECT_U1)))
+        mockMvc.perform(get("/api/v1/persons").param("size", "999").with(jwtAs(SUBJECT_U1)))
             .andExpect(status().isOk());
     }
 
     @Test
     void findAll_unauthenticated_returns401() throws Exception {
-        mockMvc.perform(get("/persons"))
+        mockMvc.perform(get("/api/v1/persons"))
             .andExpect(status().isUnauthorized());
     }
 
@@ -130,7 +130,7 @@ class PersonControllerTest {
     void findById_authenticated_found_returns200() throws Exception {
         when(personService.findById(SUBJECT_U1, 1L)).thenReturn(person(SUBJECT_U1, "john@example.com"));
 
-        mockMvc.perform(get("/persons/1").with(jwtAs(SUBJECT_U1)))
+        mockMvc.perform(get("/api/v1/persons/1").with(jwtAs(SUBJECT_U1)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.email").value("john@example.com"));
     }
@@ -139,7 +139,7 @@ class PersonControllerTest {
     void findById_response_doesNotExposeTenant() throws Exception {
         when(personService.findById(SUBJECT_U1, 1L)).thenReturn(person(SUBJECT_U1, "john@example.com"));
 
-        mockMvc.perform(get("/persons/1").with(jwtAs(SUBJECT_U1)))
+        mockMvc.perform(get("/api/v1/persons/1").with(jwtAs(SUBJECT_U1)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.tenant").doesNotExist());
     }
@@ -149,7 +149,7 @@ class PersonControllerTest {
         // ownerSubject is the caller's own JWT sub — redundant in the response and excluded from DTO.
         when(personService.findById(SUBJECT_U1, 1L)).thenReturn(person(SUBJECT_U1, "john@example.com"));
 
-        mockMvc.perform(get("/persons/1").with(jwtAs(SUBJECT_U1)))
+        mockMvc.perform(get("/api/v1/persons/1").with(jwtAs(SUBJECT_U1)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.ownerSubject").doesNotExist());
     }
@@ -158,7 +158,7 @@ class PersonControllerTest {
     void findById_authenticated_notFound_returns404() throws Exception {
         when(personService.findById(eq(SUBJECT_U1), eq(99L))).thenThrow(new NoSuchElementException());
 
-        mockMvc.perform(get("/persons/99").with(jwtAs(SUBJECT_U1)))
+        mockMvc.perform(get("/api/v1/persons/99").with(jwtAs(SUBJECT_U1)))
             .andExpect(status().isNotFound());
     }
 
@@ -166,13 +166,13 @@ class PersonControllerTest {
     void findById_otherUserOwnsRecord_returns404() throws Exception {
         when(personService.findById(eq(SUBJECT_U2), eq(1L))).thenThrow(new NoSuchElementException());
 
-        mockMvc.perform(get("/persons/1").with(jwtAs(SUBJECT_U2)))
+        mockMvc.perform(get("/api/v1/persons/1").with(jwtAs(SUBJECT_U2)))
             .andExpect(status().isNotFound());
     }
 
     @Test
     void findById_unauthenticated_returns401() throws Exception {
-        mockMvc.perform(get("/persons/1"))
+        mockMvc.perform(get("/api/v1/persons/1"))
             .andExpect(status().isUnauthorized());
     }
 
@@ -181,7 +181,7 @@ class PersonControllerTest {
         when(personService.create(eq(SUBJECT_U1), any(PersonRequest.class)))
             .thenReturn(person(SUBJECT_U1, "jane@example.com"));
 
-        mockMvc.perform(post("/persons").with(jwtAs(SUBJECT_U1))
+        mockMvc.perform(post("/api/v1/persons").with(jwtAs(SUBJECT_U1))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"firstName\":\"Jane\",\"lastName\":\"Doe\",\"email\":\"jane@example.com\"}"))
             .andExpect(status().isCreated())
@@ -190,7 +190,7 @@ class PersonControllerTest {
 
     @Test
     void create_invalidEmail_returns400() throws Exception {
-        mockMvc.perform(post("/persons").with(jwtAs(SUBJECT_U1))
+        mockMvc.perform(post("/api/v1/persons").with(jwtAs(SUBJECT_U1))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"firstName\":\"Jane\",\"lastName\":\"Doe\",\"email\":\"not-an-email\"}"))
             .andExpect(status().isBadRequest());
@@ -198,7 +198,7 @@ class PersonControllerTest {
 
     @Test
     void create_missingRequiredField_returns400() throws Exception {
-        mockMvc.perform(post("/persons").with(jwtAs(SUBJECT_U1))
+        mockMvc.perform(post("/api/v1/persons").with(jwtAs(SUBJECT_U1))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"firstName\":\"Jane\",\"email\":\"jane@example.com\"}"))
             .andExpect(status().isBadRequest());
@@ -211,7 +211,7 @@ class PersonControllerTest {
         when(personService.create(eq(SUBJECT_U1), any(PersonRequest.class)))
             .thenReturn(person(SUBJECT_U1, "jane@example.com"));
 
-        mockMvc.perform(post("/persons").with(jwtAs(SUBJECT_U1))
+        mockMvc.perform(post("/api/v1/persons").with(jwtAs(SUBJECT_U1))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"firstName\":\"Jane\",\"lastName\":\"Doe\",\"email\":\"jane@example.com\","
                        + "\"ownerSubject\":\"hijacked\",\"id\":42}"))
@@ -222,7 +222,7 @@ class PersonControllerTest {
 
     @Test
     void create_unauthenticated_returns401() throws Exception {
-        mockMvc.perform(post("/persons")
+        mockMvc.perform(post("/api/v1/persons")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}"))
             .andExpect(status().isUnauthorized());
@@ -233,7 +233,7 @@ class PersonControllerTest {
         when(personService.update(eq(SUBJECT_U1), eq(1L), any(PersonRequest.class)))
             .thenReturn(person(SUBJECT_U1, "updated@example.com"));
 
-        mockMvc.perform(put("/persons/1").with(jwtAs(SUBJECT_U1))
+        mockMvc.perform(put("/api/v1/persons/1").with(jwtAs(SUBJECT_U1))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"firstName\":\"John\",\"lastName\":\"Doe\",\"email\":\"updated@example.com\"}"))
             .andExpect(status().isOk())
@@ -245,7 +245,7 @@ class PersonControllerTest {
         when(personService.update(eq(SUBJECT_U2), eq(1L), any(PersonRequest.class)))
             .thenThrow(new NoSuchElementException());
 
-        mockMvc.perform(put("/persons/1").with(jwtAs(SUBJECT_U2))
+        mockMvc.perform(put("/api/v1/persons/1").with(jwtAs(SUBJECT_U2))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(VALID_BODY))
             .andExpect(status().isNotFound());
@@ -256,7 +256,7 @@ class PersonControllerTest {
         when(personService.update(eq(SUBJECT_U1), eq(99L), any(PersonRequest.class)))
             .thenThrow(new NoSuchElementException());
 
-        mockMvc.perform(put("/persons/99").with(jwtAs(SUBJECT_U1))
+        mockMvc.perform(put("/api/v1/persons/99").with(jwtAs(SUBJECT_U1))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(VALID_BODY))
             .andExpect(status().isNotFound());
@@ -264,7 +264,7 @@ class PersonControllerTest {
 
     @Test
     void update_unauthenticated_returns401() throws Exception {
-        mockMvc.perform(put("/persons/1")
+        mockMvc.perform(put("/api/v1/persons/1")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}"))
             .andExpect(status().isUnauthorized());
@@ -272,7 +272,7 @@ class PersonControllerTest {
 
     @Test
     void delete_authenticated_returns204() throws Exception {
-        mockMvc.perform(delete("/persons/1").with(jwtAs(SUBJECT_U1)))
+        mockMvc.perform(delete("/api/v1/persons/1").with(jwtAs(SUBJECT_U1)))
             .andExpect(status().isNoContent());
     }
 
@@ -280,7 +280,7 @@ class PersonControllerTest {
     void delete_otherUserOwnsRecord_returns404() throws Exception {
         doThrow(new NoSuchElementException()).when(personService).delete(SUBJECT_U2, 1L);
 
-        mockMvc.perform(delete("/persons/1").with(jwtAs(SUBJECT_U2)))
+        mockMvc.perform(delete("/api/v1/persons/1").with(jwtAs(SUBJECT_U2)))
             .andExpect(status().isNotFound());
     }
 
@@ -288,13 +288,13 @@ class PersonControllerTest {
     void delete_authenticated_notFound_returns404() throws Exception {
         doThrow(new NoSuchElementException()).when(personService).delete(SUBJECT_U1, 99L);
 
-        mockMvc.perform(delete("/persons/99").with(jwtAs(SUBJECT_U1)))
+        mockMvc.perform(delete("/api/v1/persons/99").with(jwtAs(SUBJECT_U1)))
             .andExpect(status().isNotFound());
     }
 
     @Test
     void delete_unauthenticated_returns401() throws Exception {
-        mockMvc.perform(delete("/persons/1"))
+        mockMvc.perform(delete("/api/v1/persons/1"))
             .andExpect(status().isUnauthorized());
     }
 
@@ -303,7 +303,7 @@ class PersonControllerTest {
         doThrow(new IllegalStateException("Cannot delete person: 2 reminder(s) still reference it. Delete reminders first."))
             .when(personService).delete(SUBJECT_U1, 1L);
 
-        mockMvc.perform(delete("/persons/1").with(jwtAs(SUBJECT_U1)))
+        mockMvc.perform(delete("/api/v1/persons/1").with(jwtAs(SUBJECT_U1)))
             .andExpect(status().isConflict())
             .andExpect(jsonPath("$.title").value("Conflict"))
             .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("2 reminder(s)")));
@@ -311,7 +311,7 @@ class PersonControllerTest {
 
     @Test
     void shouldReturn400WhenPersonNameContainsInvalidCharacters() throws Exception {
-        mockMvc.perform(post("/persons").with(jwtAs(SUBJECT_U1))
+        mockMvc.perform(post("/api/v1/persons").with(jwtAs(SUBJECT_U1))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"firstName\":\"John@#$%\",\"lastName\":\"Doe\",\"email\":\"john@example.com\"}"))
             .andExpect(status().isBadRequest());
@@ -319,7 +319,7 @@ class PersonControllerTest {
 
     @Test
     void shouldReturn400WhenZipCodeIsInvalid() throws Exception {
-        mockMvc.perform(post("/persons").with(jwtAs(SUBJECT_U1))
+        mockMvc.perform(post("/api/v1/persons").with(jwtAs(SUBJECT_U1))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"firstName\":\"John\",\"lastName\":\"Doe\",\"email\":\"john@example.com\",\"zipCode\":\"invalid\"}"))
             .andExpect(status().isBadRequest());

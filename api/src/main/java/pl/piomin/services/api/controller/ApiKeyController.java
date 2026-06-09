@@ -29,7 +29,7 @@ import pl.piomin.services.api.tenancy.TenantContextHolder;
 import java.util.NoSuchElementException;
 
 @RestController
-@RequestMapping("/api-keys")
+@RequestMapping("/api/v1/api-keys")
 public class ApiKeyController {
 
     private static final int MAX_PAGE_SIZE = 100;
