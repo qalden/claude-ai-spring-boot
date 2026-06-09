@@ -1,15 +1,131 @@
-import React, { createContext, useContext } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import { authorize, refresh, logout } from 'react-native-app-auth';
+import { authConfig } from './authConfig';
+import { tokenStorage } from './tokenStorage';
+
+interface AuthUser {
+  sub: string;
+  email: string;
+  preferred_username: string;
+  tenant: string;
+}
 
 interface AuthContextType {
   isLoading: boolean;
   isAuthenticated: boolean;
+  user: AuthUser | null;
+  signIn: () => Promise<void>;
+  signOut: () => Promise<void>;
+  getValidAccessToken: () => Promise<string | null>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
+function decodeJwtPayload(token: string): Record<string, unknown> {
+  const payload = token.split('.')[1];
+  return JSON.parse(
+    atob(payload.replace(/-/g, '+').replace(/_/g, '/'))
+  );
+}
+
+function isTokenExpiringSoon(token: string): boolean {
+  try {
+    const payload = decodeJwtPayload(token) as { exp?: number };
+    const exp = payload.exp;
+    if (!exp) return true;
+    return Date.now() / 1000 > exp - 30;
+  } catch {
+    return true;
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [isLoading, setIsLoading] = useState(true);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [user, setUser] = useState<AuthUser | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      const token = await tokenStorage.getAccessToken();
+      if (token && !isTokenExpiringSoon(token)) {
+        setUser(decodeJwtPayload(token) as unknown as AuthUser);
+        setIsAuthenticated(true);
+      } else if (token) {
+        await silentRefresh();
+      }
+      setIsLoading(false);
+    })();
+  }, []);
+
+  async function silentRefresh() {
+    const refreshToken = await tokenStorage.getRefreshToken();
+    if (!refreshToken) {
+      setIsAuthenticated(false);
+      return;
+    }
+    try {
+      const result = await refresh(authConfig, { refreshToken });
+      await tokenStorage.saveTokens(
+        result.accessToken,
+        result.refreshToken ?? refreshToken,
+        result.idToken ?? ''
+      );
+      setUser(decodeJwtPayload(result.accessToken) as unknown as AuthUser);
+      setIsAuthenticated(true);
+    } catch {
+      await tokenStorage.clearTokens();
+      setIsAuthenticated(false);
+    }
+  }
+
+  async function signIn() {
+    const result = await authorize(authConfig);
+    await tokenStorage.saveTokens(
+      result.accessToken,
+      result.refreshToken,
+      result.idToken
+    );
+    setUser(decodeJwtPayload(result.accessToken) as unknown as AuthUser);
+    setIsAuthenticated(true);
+  }
+
+  async function signOut() {
+    const idToken = await tokenStorage.getIdToken();
+    try {
+      if (idToken) {
+        await logout(authConfig, {
+          idToken,
+          postLogoutRedirectUrl: 'tra.reminders://oauthredirect',
+        });
+      }
+    } finally {
+      await tokenStorage.clearTokens();
+      setIsAuthenticated(false);
+      setUser(null);
+    }
+  }
+
+  async function getValidAccessToken(): Promise<string | null> {
+    const token = await tokenStorage.getAccessToken();
+    if (!token) return null;
+    if (isTokenExpiringSoon(token)) {
+      await silentRefresh();
+      return tokenStorage.getAccessToken();
+    }
+    return token;
+  }
+
   return (
-    <AuthContext.Provider value={{ isLoading: false, isAuthenticated: false }}>
+    <AuthContext.Provider
+      value={{
+        isLoading,
+        isAuthenticated,
+        user,
+        signIn,
+        signOut,
+        getValidAccessToken,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

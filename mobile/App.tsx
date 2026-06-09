@@ -1,5 +1,7 @@
+import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { AuthProvider } from './src/auth/AuthContext';
+import { AuthProvider, useAuthContext } from './src/auth/AuthContext';
+import { setAuthTokenGetter, setLoginNavigator } from './src/api/client';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import Toast from 'react-native-toast-message';
 
@@ -16,12 +18,26 @@ const queryClient = new QueryClient({
   },
 });
 
+function AppContent() {
+  const { getValidAccessToken } = useAuthContext();
+
+  React.useEffect(() => {
+    setAuthTokenGetter(getValidAccessToken);
+  }, [getValidAccessToken]);
+
+  return (
+    <>
+      <RootNavigator />
+      <Toast />
+    </>
+  );
+}
+
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <RootNavigator />
-        <Toast />
+        <AppContent />
       </AuthProvider>
     </QueryClientProvider>
   );

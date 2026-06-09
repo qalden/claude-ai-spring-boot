@@ -2,9 +2,14 @@ import axios from 'axios';
 import { API_BASE_URL, API_PREFIX } from '../config/api';
 
 let _navigateToLogin: (() => void) | null = null;
+let _getValidAccessToken: (() => Promise<string | null>) | null = null;
 
 export function setLoginNavigator(fn: () => void) {
   _navigateToLogin = fn;
+}
+
+export function setAuthTokenGetter(fn: () => Promise<string | null>) {
+  _getValidAccessToken = fn;
 }
 
 export const apiClient = axios.create({
@@ -17,6 +22,12 @@ export const apiClient = axios.create({
 });
 
 apiClient.interceptors.request.use(async (config) => {
+  if (_getValidAccessToken) {
+    const token = await _getValidAccessToken();
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+  }
   return config;
 });
 
