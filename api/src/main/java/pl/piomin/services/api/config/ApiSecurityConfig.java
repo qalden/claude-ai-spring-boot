@@ -41,6 +41,7 @@ public class ApiSecurityConfig {
         this.apiKeyAuthenticator = apiKeyAuthenticator;
     }
 
+
     /**
      * Actuator filter chain — present regardless of whether spring-boot-starter-actuator
      * is on the classpath (it simply matches no requests when actuator is absent).
@@ -72,6 +73,16 @@ public class ApiSecurityConfig {
      * Spring Security (header processing, CSP, etc.) instead of bypassing it via
      * WebSecurityCustomizer.ignoring(). Allowed only outside the prod profile.
      */
+    @Bean
+    @Order(1)
+    public SecurityFilterChain corsFilterChain(HttpSecurity http) throws Exception {
+        http
+            .securityMatcher(req -> "OPTIONS".equals(req.getMethod()))
+            .csrf(AbstractHttpConfigurer::disable)
+            .authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
+        return http.build();
+    }
+
     @Bean
     @Order(3)
     @Profile("!prod")
@@ -107,7 +118,9 @@ public class ApiSecurityConfig {
         http
             .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers(req -> "OPTIONS".equals(req.getMethod())).permitAll()
+                .anyRequest().authenticated())
             .oauth2ResourceServer(oauth2 -> oauth2.jwt(j -> j.jwtAuthenticationConverter(jwtAuthenticationConverter)))
             // ApiKey scheme short-circuits before the Bearer filter sees the request.
             .addFilterBefore(apiKeyFilter, BearerTokenAuthenticationFilter.class)
