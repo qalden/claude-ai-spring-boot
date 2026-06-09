@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo, useRef } from 'react';
 import {
   StyleSheet,
   Text,
@@ -12,6 +12,7 @@ import {
   Clipboard,
 } from 'react-native';
 import { Button, Snackbar } from 'react-native-paper';
+import { Swipeable } from 'react-native-gesture-handler';
 // @ts-ignore
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -32,6 +33,8 @@ export function ApiKeysScreen({}: ApiKeysScreenProps) {
   const [plaintextKey, setPlaintextKey] = useState('');
   const [snackbarVisible, setSnackbarVisible] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
+
+  const swipeableRefs = useRef<{ [key: number]: Swipeable | null }>({});
 
   const handleCreateKey = async () => {
     if (!label.trim()) {
@@ -80,10 +83,28 @@ export function ApiKeysScreen({}: ApiKeysScreenProps) {
     setSnackbarVisible(true);
   };
 
+  const renderRightActions = (itemId: number, isRevoked: boolean) => {
+    if (isRevoked) {
+      return () => null;
+    }
+
+    return () => (
+      <TouchableOpacity
+        style={styles.deleteAction}
+        onPress={() => {
+          swipeableRefs.current[itemId]?.close();
+          handleRevokeKey(itemId);
+        }}
+      >
+        <Ionicons name="trash" size={24} color="#FFFFFF" />
+      </TouchableOpacity>
+    );
+  };
+
   const renderKeyItem = ({ item }: { item: ApiKeyResponse }) => {
     const isRevoked = !!item.revokedAt;
 
-    return (
+    const keyContent = (
       <View style={styles.keyRow}>
         <View style={styles.keyInfo}>
           <Text style={styles.keyLabel}>{item.label}</Text>
@@ -112,16 +133,27 @@ export function ApiKeysScreen({}: ApiKeysScreenProps) {
               {isRevoked ? 'Revoked' : 'Active'}
             </Text>
           </View>
-          {!isRevoked && (
-            <TouchableOpacity
-              onPress={() => handleRevokeKey(item.id)}
-              style={styles.revokeButton}
-            >
-              <Ionicons name="trash" size={20} color="#EF4444" />
-            </TouchableOpacity>
-          )}
         </View>
       </View>
+    );
+
+    if (isRevoked) {
+      return keyContent;
+    }
+
+    return (
+      <Swipeable
+        ref={(ref) => {
+          if (ref) {
+            swipeableRefs.current[item.id] = ref;
+          }
+        }}
+        renderRightActions={renderRightActions(item.id, isRevoked)}
+        overshootRight={false}
+        friction={2}
+      >
+        {keyContent}
+      </Swipeable>
     );
   };
 
@@ -335,8 +367,13 @@ const styles = StyleSheet.create({
   statusTextRevoked: {
     color: '#DC2626',
   },
-  revokeButton: {
-    padding: 8,
+  deleteAction: {
+    backgroundColor: '#DC2626',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    borderRadius: 8,
+    marginBottom: 12,
   },
   emptyContainer: {
     alignItems: 'center',
