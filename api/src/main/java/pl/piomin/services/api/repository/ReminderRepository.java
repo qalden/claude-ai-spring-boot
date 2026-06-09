@@ -5,7 +5,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import pl.piomin.services.api.entity.Reminder;
+import pl.piomin.services.api.entity.ReminderStatus;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -35,4 +37,11 @@ public interface ReminderRepository extends JpaRepository<Reminder, Long> {
     long countByPersonIdAndTenantIdAndOwnerSubject(Long personId, Long tenantId, String ownerSubject);
 
     void deleteByIdAndTenantIdAndOwnerSubject(Long id, Long tenantId, String ownerSubject);
+
+    /**
+     * Finds all PENDING reminders due within a time window (e.g., past minute).
+     * Used by the reminder scheduler to find reminders that should trigger push notifications.
+     * The window is: from <= remindAt < to (exclusive end).
+     */
+    List<Reminder> findByStatusAndRemindAtBetween(ReminderStatus status, LocalDateTime from, LocalDateTime to);
 }

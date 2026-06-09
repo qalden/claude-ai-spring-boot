@@ -20,3 +20,8 @@ app:
   tenancy:
     default-tenant:
       enabled: false
+
+# Disable push notifications in all tests
+push:
+  firebase:
+    enabled: false
