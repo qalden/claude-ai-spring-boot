@@ -1,8 +1,8 @@
 import axios, { AxiosInstance, AxiosError } from 'axios';
-import { API_BASE_URL } from '@/lib/constants';
+import { API_BASE_URL, API_PREFIX } from '@/lib/constants';
 
 export const apiClient: AxiosInstance = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: `${API_BASE_URL}${API_PREFIX}`,
   headers: {
     Accept: 'application/json',
     'Content-Type': 'application/json',
