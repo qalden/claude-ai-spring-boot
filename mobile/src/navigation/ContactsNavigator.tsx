@@ -4,6 +4,7 @@ import { ContactListScreen } from '../screens/contacts/ContactListScreen';
 import { ContactDetailScreen } from '../screens/contacts/ContactDetailScreen';
 import { ContactCreateScreen } from '../screens/contacts/ContactCreateScreen';
 import { ContactEditScreen } from '../screens/contacts/ContactEditScreen';
+import { ContactImportScreen } from '../screens/contacts/ContactImportScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -32,6 +33,11 @@ export function ContactsNavigator() {
         name="ContactEdit"
         component={ContactEditScreen}
         options={{ title: 'Edit Contact' }}
+      />
+      <Stack.Screen
+        name="ContactImport"
+        component={ContactImportScreen}
+        options={{ title: 'Import Contacts' }}
       />
     </Stack.Navigator>
   );

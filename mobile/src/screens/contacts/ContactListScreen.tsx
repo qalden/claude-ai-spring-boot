@@ -8,7 +8,9 @@ import {
   RefreshControl,
   ActivityIndicator,
 } from 'react-native';
-import { Searchbar, FAB } from 'react-native-paper';
+import { Searchbar, FAB, Menu } from 'react-native-paper';
+// @ts-ignore
+import { Ionicons } from '@expo/vector-icons';
 import { useDebouncedCallback } from 'use-debounce';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { usePersons } from '../../api/hooks/usePersons';
@@ -22,6 +24,7 @@ type ContactListScreenProps = NativeStackScreenProps<any, 'ContactList'>;
 export function ContactListScreen({
   navigation,
 }: ContactListScreenProps) {
+  const [menuVisible, setMenuVisible] = useState(false);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
 
@@ -102,12 +105,34 @@ export function ContactListScreen({
   return (
     <View style={styles.container}>
       <OfflineBanner />
-      <Searchbar
-        placeholder="Search contacts..."
-        onChangeText={handleSearchChange}
-        value={search}
-        style={styles.search}
-      />
+      <View style={styles.headerBar}>
+        <Searchbar
+          placeholder="Search contacts..."
+          onChangeText={handleSearchChange}
+          value={search}
+          style={styles.search}
+        />
+        <Menu
+          visible={menuVisible}
+          onDismiss={() => setMenuVisible(false)}
+          anchor={
+            <TouchableOpacity
+              onPress={() => setMenuVisible(true)}
+              style={styles.menuButton}
+            >
+              <Ionicons name="ellipsis-vertical" size={24} color="#1F2937" />
+            </TouchableOpacity>
+          }
+        >
+          <Menu.Item
+            onPress={() => {
+              setMenuVisible(false);
+              navigation.navigate('ContactImport');
+            }}
+            title="Import from Device"
+          />
+        </Menu>
+      </View>
 
       {isLoading ? (
         <View style={styles.centerContainer}>
@@ -160,8 +185,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  headerBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingRight: 8,
+  },
   search: {
+    flex: 1,
     margin: 8,
+  },
+  menuButton: {
+    padding: 8,
   },
   row: {
     flexDirection: 'row',
