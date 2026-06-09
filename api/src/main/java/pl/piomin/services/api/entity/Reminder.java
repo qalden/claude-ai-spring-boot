@@ -123,6 +123,7 @@ public class Reminder {
     public String getTitle() { return title; }
     public String getDescription() { return description; }
     public LocalDateTime getRemindAt() { return remindAt; }
+    public void setRemindAt(LocalDateTime remindAt) { this.remindAt = remindAt; }
     public LocalDateTime getSnoozedUntil() { return snoozedUntil; }
     public void setSnoozedUntil(LocalDateTime snoozedUntil) { this.snoozedUntil = snoozedUntil; }
     public ReminderStatus getStatus() { return status; }

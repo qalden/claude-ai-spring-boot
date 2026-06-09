@@ -20,6 +20,7 @@ import pl.piomin.services.api.config.WebMvcConfig;
 import pl.piomin.services.api.dto.ReminderCreateRequest;
 import pl.piomin.services.api.dto.ReminderResponse;
 import pl.piomin.services.api.dto.ReminderUpdateRequest;
+import pl.piomin.services.api.dto.SnoozeRequest;
 import pl.piomin.services.api.entity.Person;
 import pl.piomin.services.api.entity.Reminder;
 import pl.piomin.services.api.entity.Tenant;
@@ -400,5 +401,70 @@ class ReminderControllerTest {
     void shouldReturn204WhenDeletingReminderOwnedByUser() throws Exception {
         mockMvc.perform(delete("/api/v1/reminders/1").with(jwtAs(SUBJECT_U1)))
             .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void snoozeReminder_withValidFutureTime_returns200() throws Exception {
+        Reminder reminder = sampleReminder(SUBJECT_U1);
+        when(reminderService.snooze(eq(SUBJECT_U1), eq(1L), any(SnoozeRequest.class)))
+            .thenReturn(reminder);
+
+        String body = "{\"snoozedUntil\":\"2099-01-15T14:30:00\"}";
+        mockMvc.perform(post("/api/v1/reminders/1/snooze").with(jwtAs(SUBJECT_U1))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.title").value("Buy milk"));
+    }
+
+    @Test
+    void snoozeReminder_withPastTime_returns400() throws Exception {
+        String body = "{\"snoozedUntil\":\"2000-01-01T00:00:00\"}";
+        mockMvc.perform(post("/api/v1/reminders/1/snooze").with(jwtAs(SUBJECT_U1))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void snoozeReminder_onNonPendingReminder_returns422() throws Exception {
+        when(reminderService.snooze(eq(SUBJECT_U1), eq(1L), any(SnoozeRequest.class)))
+            .thenThrow(new pl.piomin.services.api.web.ReminderStateException("Can only snooze PENDING reminders"));
+
+        String body = "{\"snoozedUntil\":\"2099-01-15T14:30:00\"}";
+        mockMvc.perform(post("/api/v1/reminders/1/snooze").with(jwtAs(SUBJECT_U1))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+            .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    void snoozeReminder_reminderNotFound_returns404() throws Exception {
+        when(reminderService.snooze(eq(SUBJECT_U1), eq(99L), any(SnoozeRequest.class)))
+            .thenThrow(new NoSuchElementException());
+
+        String body = "{\"snoozedUntil\":\"2099-01-15T14:30:00\"}";
+        mockMvc.perform(post("/api/v1/reminders/99/snooze").with(jwtAs(SUBJECT_U1))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void snoozeReminder_missingSnoozedUntil_returns400() throws Exception {
+        String body = "{}";
+        mockMvc.perform(post("/api/v1/reminders/1/snooze").with(jwtAs(SUBJECT_U1))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void snoozeReminder_unauthenticated_returns401() throws Exception {
+        String body = "{\"snoozedUntil\":\"2099-01-15T14:30:00\"}";
+        mockMvc.perform(post("/api/v1/reminders/1/snooze")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+            .andExpect(status().isUnauthorized());
     }
 }

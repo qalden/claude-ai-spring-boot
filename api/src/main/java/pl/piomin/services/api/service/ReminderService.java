@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.piomin.services.api.dto.ReminderCreateRequest;
 import pl.piomin.services.api.dto.ReminderUpdateRequest;
+import pl.piomin.services.api.dto.SnoozeRequest;
 import pl.piomin.services.api.entity.Person;
 import pl.piomin.services.api.entity.Reminder;
 import pl.piomin.services.api.entity.ReminderStatus;
@@ -91,6 +92,21 @@ public class ReminderService {
     public void delete(String ownerSubject, Long id) {
         Reminder reminder = findById(ownerSubject, id);
         repository.deleteByIdAndTenantIdAndOwnerSubject(id, reminder.getTenant().getId(), ownerSubject);
+    }
+
+    @Transactional
+    public Reminder snooze(String ownerSubject, Long id, SnoozeRequest request) {
+        Reminder existing = findById(ownerSubject, id);
+        
+        // Only allow snoozing PENDING reminders
+        if (existing.getStatus() != ReminderStatus.PENDING) {
+            throw new ReminderStateException("Can only snooze PENDING reminders, current status: " + existing.getStatus());
+        }
+        
+        existing.setRemindAt(request.snoozedUntil());
+        existing.setSnoozedUntil(request.snoozedUntil());
+        
+        return existing;
     }
 
     private void applyStatusTransition(Reminder existing, ReminderStatus target) {

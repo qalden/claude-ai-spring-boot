@@ -14,6 +14,7 @@ import pl.piomin.services.api.dto.PageResponse;
 import pl.piomin.services.api.dto.ReminderCreateRequest;
 import pl.piomin.services.api.dto.ReminderResponse;
 import pl.piomin.services.api.dto.ReminderUpdateRequest;
+import pl.piomin.services.api.dto.SnoozeRequest;
 import pl.piomin.services.api.security.CurrentUser;
 import pl.piomin.services.api.service.ReminderService;
 
@@ -86,6 +87,19 @@ public class ReminderController {
     public ReminderResponse update(@PathVariable Long id, @Valid @RequestBody ReminderUpdateRequest request,
                            @CurrentUser String userId) {
         return ReminderResponse.from(service.update(userId, id, request));
+    }
+
+    @PostMapping("/{id}/snooze")
+    @Operation(summary = "Snooze a reminder to a future time")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Reminder snoozed"),
+        @ApiResponse(responseCode = "400", description = "Invalid input (e.g. snoozedUntil is not in the future)"),
+        @ApiResponse(responseCode = "404", description = "Reminder not found"),
+        @ApiResponse(responseCode = "422", description = "Invalid state (e.g. reminder is not PENDING)")
+    })
+    public ReminderResponse snooze(@PathVariable Long id, @Valid @RequestBody SnoozeRequest request,
+                                   @CurrentUser String userId) {
+        return ReminderResponse.from(service.snooze(userId, id, request));
     }
 
     @DeleteMapping("/{id}")
