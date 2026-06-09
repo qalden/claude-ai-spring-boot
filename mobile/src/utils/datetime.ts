@@ -1,3 +1,8 @@
+/**
+ * Convert local Date to ISO string in UTC.
+ * JavaScript's Date.toISOString() automatically converts local time to UTC.
+ * Example: Local 3:00 PM EST (UTC-5) → "2024-02-15T20:00:00Z" (8:00 PM UTC)
+ */
 export function toUTC(localISOString: string): string {
   return new Date(localISOString).toISOString();
 }

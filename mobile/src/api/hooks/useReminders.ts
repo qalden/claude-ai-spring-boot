@@ -39,6 +39,19 @@ export function useReminder(id: number) {
       apiClient
         .get<ReminderResponse>(ENDPOINTS.reminder(id))
         .then((r) => r.data),
+    enabled: id > 0,
+  });
+}
+
+export function useCreateReminder() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: ReminderCreateRequest) =>
+      apiClient
+        .post<ReminderResponse>(ENDPOINTS.reminders, data)
+        .then((r) => r.data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['reminders'] }),
+    retry: 0,
   });
 }
 
@@ -83,7 +96,8 @@ export function useSnoozeReminder(id: number) {
 export function useDeleteReminder() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => apiClient.delete(ENDPOINTS.reminder(id)),
+    mutationFn: (id: number) =>
+      apiClient.delete(ENDPOINTS.reminder(id)).then(() => id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['reminders'] }),
     retry: 0,
   });

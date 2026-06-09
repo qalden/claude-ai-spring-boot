@@ -331,6 +331,7 @@ export function ReminderDetailScreen({
               <Button
                 mode="contained"
                 onPress={() => setSnoozeModalVisible(true)}
+                loading={snoozeReminderMutation.isPending}
                 disabled={snoozeReminderMutation.isPending}
                 style={[styles.actionButton, { backgroundColor: '#3B82F6' }]}
                 labelStyle={{ fontSize: 14, fontWeight: '600' }}
