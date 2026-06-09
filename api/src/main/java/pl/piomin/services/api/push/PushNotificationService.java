@@ -34,12 +34,13 @@ public class PushNotificationService {
         if (credentialsFile == null || credentialsFile.isBlank()) {
             throw new IllegalArgumentException("FIREBASE_CREDENTIALS_FILE environment variable must be set to enable push notifications");
         }
-        FileInputStream serviceAccount = new FileInputStream(credentialsFile);
-        FirebaseOptions options = FirebaseOptions.builder()
-            .setCredentials(GoogleCredentials.fromStream(serviceAccount))
-            .build();
-        if (FirebaseApp.getApps().isEmpty()) {
-            FirebaseApp.initializeApp(options);
+        try (FileInputStream serviceAccount = new FileInputStream(credentialsFile)) {
+            FirebaseOptions options = FirebaseOptions.builder()
+                .setCredentials(GoogleCredentials.fromStream(serviceAccount))
+                .build();
+            if (FirebaseApp.getApps().isEmpty()) {
+                FirebaseApp.initializeApp(options);
+            }
         }
         this.messaging = FirebaseMessaging.getInstance();
     }
