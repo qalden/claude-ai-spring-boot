@@ -33,6 +33,9 @@ public class Reminder {
     @Column(nullable = false)
     private LocalDateTime remindAt;
 
+    @Column(name = "snoozed_until")
+    private LocalDateTime snoozedUntil;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private ReminderStatus status = ReminderStatus.PENDING;
@@ -120,6 +123,8 @@ public class Reminder {
     public String getTitle() { return title; }
     public String getDescription() { return description; }
     public LocalDateTime getRemindAt() { return remindAt; }
+    public LocalDateTime getSnoozedUntil() { return snoozedUntil; }
+    public void setSnoozedUntil(LocalDateTime snoozedUntil) { this.snoozedUntil = snoozedUntil; }
     public ReminderStatus getStatus() { return status; }
     public ReminderPriority getPriority() { return priority; }
     public Person getPerson() { return person; }
