@@ -8,12 +8,18 @@ export interface MappedContact {
   index: number;
 }
 
+function extractEmailAndPhone(contact: DeviceContact) {
+  return {
+    email: contact.emails?.[0]?.email,
+    phone: contact.phoneNumbers?.[0]?.number,
+  };
+}
+
 export function mapContacts(
   contacts: DeviceContact[]
 ): MappedContact[] {
   return contacts.map((c, index) => {
-    const email = c.emails?.[0]?.email;
-    const phone = c.phoneNumbers?.[0]?.number;
+    const { email, phone } = extractEmailAndPhone(c);
     return {
       raw: c,
       index,

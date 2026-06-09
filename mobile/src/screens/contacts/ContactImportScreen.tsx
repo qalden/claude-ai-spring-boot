@@ -196,6 +196,7 @@ export function ContactImportScreen({
           mode="outlined"
           onPress={handleBack}
           disabled={mutation.isPending}
+          loading={mutation.isPending}
           style={styles.button}
         >
           Cancel

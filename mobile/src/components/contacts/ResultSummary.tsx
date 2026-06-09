@@ -78,7 +78,7 @@ export function ResultSummary({
                 <Text style={styles.listText}>{item.email}</Text>
               </View>
             )}
-            keyExtractor={(item, index) => `dup-${index}`}
+            keyExtractor={(item) => `dup-${item.email}`}
           />
         </View>
       )}
@@ -112,7 +112,7 @@ export function ResultSummary({
                 </View>
               </View>
             )}
-            keyExtractor={(item, index) => `inv-${index}`}
+            keyExtractor={(item) => `inv-${item.index}-${Object.keys(item.errors).join(',')}`}
           />
         </View>
       )}
