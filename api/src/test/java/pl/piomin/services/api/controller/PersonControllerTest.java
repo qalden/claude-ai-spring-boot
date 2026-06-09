@@ -17,6 +17,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import pl.piomin.services.api.config.ApiSecurityConfig;
 import pl.piomin.services.api.config.WebMvcConfig;
+import pl.piomin.services.api.dto.PersonBatchRequest;
+import pl.piomin.services.api.dto.PersonBatchResult;
 import pl.piomin.services.api.dto.PersonRequest;
 import pl.piomin.services.api.entity.Person;
 import pl.piomin.services.api.entity.Tenant;
@@ -28,11 +30,13 @@ import pl.piomin.services.security.ApiKeyAuthenticator;
 import pl.piomin.services.security.SecurityConfig;
 import pl.piomin.services.api.dto.PersonResponse;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
@@ -322,6 +326,91 @@ class PersonControllerTest {
         mockMvc.perform(post("/api/v1/persons").with(jwtAs(SUBJECT_U1))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"firstName\":\"John\",\"lastName\":\"Doe\",\"email\":\"john@example.com\",\"zipCode\":\"invalid\"}"))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void batchImport_returns200() throws Exception {
+        LocalDateTime now = LocalDateTime.now();
+        PersonResponse p1 = new PersonResponse(1L, "Alice", "Smith", "alice@example.com",
+            null, null, null, null, null, null, null, now, now);
+        when(personService.batchImport(eq(SUBJECT_U1), anyList())).thenReturn(
+            new PersonBatchResult(List.of(p1), List.of(), List.of())
+        );
+
+        String body = """
+            {"persons":[
+              {"firstName":"Alice","lastName":"Smith","email":"alice@example.com"}
+            ]}
+            """;
+        mockMvc.perform(post("/api/v1/persons/batch")
+                .contentType(MediaType.APPLICATION_JSON).content(body)
+                .with(jwtAs(SUBJECT_U1)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.imported").isArray())
+            .andExpect(jsonPath("$.imported[0].email").value("alice@example.com"));
+    }
+
+    @Test
+    void batchImport_partialSuccess() throws Exception {
+        LocalDateTime now = LocalDateTime.now();
+        PersonResponse p1 = new PersonResponse(1L, "Alice", "Smith", "alice@example.com",
+            null, null, null, null, null, null, null, now, now);
+        PersonBatchResult.DuplicateEntry dup = new PersonBatchResult.DuplicateEntry(1, "alice@example.com");
+        when(personService.batchImport(eq(SUBJECT_U1), anyList())).thenReturn(
+            new PersonBatchResult(List.of(p1), List.of(dup), List.of())
+        );
+
+        String body = """
+            {"persons":[
+              {"firstName":"Alice","lastName":"Smith","email":"alice@example.com"},
+              {"firstName":"Bob","lastName":"Jones","email":"alice@example.com"}
+            ]}
+            """;
+        mockMvc.perform(post("/api/v1/persons/batch")
+                .contentType(MediaType.APPLICATION_JSON).content(body)
+                .with(jwtAs(SUBJECT_U1)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.imported").isArray())
+            .andExpect(jsonPath("$.duplicates").isArray())
+            .andExpect(jsonPath("$.duplicates[0].index").value(1));
+    }
+
+    @Test
+    void batchImport_unauthenticated_returns401() throws Exception {
+        String body = """
+            {"persons":[
+              {"firstName":"Alice","lastName":"Smith","email":"alice@example.com"}
+            ]}
+            """;
+        mockMvc.perform(post("/api/v1/persons/batch")
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void batchImport_emptyList_returns400() throws Exception {
+        String body = """
+            {"persons":[]}
+            """;
+        mockMvc.perform(post("/api/v1/persons/batch")
+                .contentType(MediaType.APPLICATION_JSON).content(body)
+                .with(jwtAs(SUBJECT_U1)))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void batchImport_tooManyPersons_returns400() throws Exception {
+        StringBuilder body = new StringBuilder("{\"persons\":[");
+        for (int i = 0; i < 501; i++) {
+            if (i > 0) body.append(",");
+            body.append("{\"firstName\":\"Person").append(i).append("\",\"lastName\":\"Test\",\"email\":\"person").append(i).append("@example.com\"}");
+        }
+        body.append("]}");
+
+        mockMvc.perform(post("/api/v1/persons/batch")
+                .contentType(MediaType.APPLICATION_JSON).content(body.toString())
+                .with(jwtAs(SUBJECT_U1)))
             .andExpect(status().isBadRequest());
     }
 }

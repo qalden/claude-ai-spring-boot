@@ -11,6 +11,8 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import pl.piomin.services.api.dto.PageResponse;
+import pl.piomin.services.api.dto.PersonBatchRequest;
+import pl.piomin.services.api.dto.PersonBatchResult;
 import pl.piomin.services.api.dto.PersonRequest;
 import pl.piomin.services.api.dto.PersonResponse;
 import pl.piomin.services.api.security.CurrentUser;
@@ -81,6 +83,16 @@ public class PersonController {
     })
     public void delete(@PathVariable Long id, @CurrentUser String userId) {
         service.delete(userId, id);
+    }
+
+    @PostMapping("/batch")
+    @Operation(summary = "Bulk import persons owned by the authenticated user")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Batch import completed with summary"),
+        @ApiResponse(responseCode = "400", description = "Invalid input")
+    })
+    public PersonBatchResult batchImport(@Valid @RequestBody PersonBatchRequest request, @CurrentUser String userId) {
+        return service.batchImport(userId, request.persons());
     }
 
 }
