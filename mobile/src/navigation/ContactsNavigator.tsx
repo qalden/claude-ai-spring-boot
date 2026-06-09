@@ -1,6 +1,9 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ContactListScreen } from '../screens/contacts/ContactListScreen';
+import { ContactDetailScreen } from '../screens/contacts/ContactDetailScreen';
+import { ContactCreateScreen } from '../screens/contacts/ContactCreateScreen';
+import { ContactEditScreen } from '../screens/contacts/ContactEditScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -11,6 +14,24 @@ export function ContactsNavigator() {
         name="ContactList"
         component={ContactListScreen}
         options={{ title: 'Contacts' }}
+      />
+      <Stack.Screen
+        name="ContactDetail"
+        component={ContactDetailScreen}
+        options={({ route }: any) => ({
+          title: 'Contact Details',
+          headerBackTitle: 'Back',
+        })}
+      />
+      <Stack.Screen
+        name="ContactCreate"
+        component={ContactCreateScreen}
+        options={{ title: 'New Contact' }}
+      />
+      <Stack.Screen
+        name="ContactEdit"
+        component={ContactEditScreen}
+        options={{ title: 'Edit Contact' }}
       />
     </Stack.Navigator>
   );
