@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useLayoutEffect } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -7,12 +7,13 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
+  Pressable,
 } from 'react-native';
 import { Button } from 'react-native-paper';
 import Toast from 'react-native-toast-message';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { usePerson, useDeletePerson } from '../../api/hooks/usePersons';
-import { useReminders } from '../../api/hooks/useReminders';
+import { useReminders, useUpdateReminder } from '../../api/hooks/useReminders';
 import { getAvatarColor, getInitials } from '../../utils/avatarColor';
 import { mapApiError } from '../../utils/errorMapper';
 import type { ReminderResponse } from '../../api/types';
@@ -93,6 +94,33 @@ export function ContactDetailScreen({
     );
   };
 
+  // Set header right buttons
+  useLayoutEffect(() => {
+    if (person) {
+      navigation.setOptions({
+        headerRight: () => (
+          <View style={{ flexDirection: 'row', marginRight: 8 }}>
+            <TouchableOpacity
+              onPress={() =>
+                navigation.navigate('ContactEdit', { id: person.id })
+              }
+              style={{ marginRight: 16 }}
+            >
+              <Text style={{ color: '#007AFF', fontSize: 14, fontWeight: '600' }}>
+                Edit
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={handleDelete}>
+              <Text style={{ color: '#FF3B30', fontSize: 14, fontWeight: '600' }}>
+                Delete
+              </Text>
+            </TouchableOpacity>
+          </View>
+        ),
+      });
+    }
+  }, [navigation, person, handleDelete]);
+
   if (isPersonLoading) {
     return (
       <View style={styles.centerContainer}>
@@ -163,27 +191,6 @@ export function ContactDetailScreen({
           </View>
         )}
       </View>
-
-      {/* Actions */}
-      <View style={styles.actions}>
-        <Button
-          mode="contained"
-          onPress={() =>
-            navigation.navigate('ContactEdit', { id: person.id })
-          }
-          style={styles.actionButton}
-        >
-          Edit Contact
-        </Button>
-        <Button
-          mode="outlined"
-          onPress={handleDelete}
-          textColor="#EF4444"
-          style={styles.actionButton}
-        >
-          Delete Contact
-        </Button>
-      </View>
     </ScrollView>
   );
 }
@@ -194,27 +201,135 @@ interface ReminderRowProps {
 }
 
 function ReminderRow({ reminder, onPress }: ReminderRowProps) {
+  const updateReminderMutation = useUpdateReminder(reminder.id);
+
+  const handleCompleteReminder = async () => {
+    try {
+      await updateReminderMutation.mutateAsync({
+        title: reminder.title,
+        description: reminder.description,
+        remindAt: reminder.remindAt,
+        priority: reminder.priority,
+        status: 'COMPLETED',
+      });
+      Toast.show({
+        type: 'success',
+        text1: 'Reminder completed',
+      });
+    } catch (error) {
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: 'Failed to complete reminder',
+      });
+    }
+  };
+
+  const handleCancelReminder = async () => {
+    try {
+      await updateReminderMutation.mutateAsync({
+        title: reminder.title,
+        description: reminder.description,
+        remindAt: reminder.remindAt,
+        priority: reminder.priority,
+        status: 'CANCELLED',
+      });
+      Toast.show({
+        type: 'success',
+        text1: 'Reminder cancelled',
+      });
+    } catch (error) {
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: 'Failed to cancel reminder',
+      });
+    }
+  };
+
+  const handleReopenReminder = async () => {
+    try {
+      await updateReminderMutation.mutateAsync({
+        title: reminder.title,
+        description: reminder.description,
+        remindAt: reminder.remindAt,
+        priority: reminder.priority,
+        status: 'PENDING',
+      });
+      Toast.show({
+        type: 'success',
+        text1: 'Reminder reopened',
+      });
+    } catch (error) {
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: 'Failed to reopen reminder',
+      });
+    }
+  };
+
   return (
-    <TouchableOpacity
-      style={styles.reminderRow}
-      onPress={onPress}
-      activeOpacity={0.7}
-    >
-      <View style={styles.reminderContent}>
-        <Text style={styles.reminderTitle}>{reminder.title}</Text>
-        {reminder.description && (
-          <Text style={styles.reminderDescription}>
-            {reminder.description}
+    <View style={styles.reminderRowContainer}>
+      <TouchableOpacity
+        style={styles.reminderRow}
+        onPress={onPress}
+        activeOpacity={0.7}
+      >
+        <View style={styles.reminderContent}>
+          <Text style={styles.reminderTitle}>{reminder.title}</Text>
+          {reminder.description && (
+            <Text style={styles.reminderDescription}>
+              {reminder.description}
+            </Text>
+          )}
+          <Text style={styles.reminderTime}>
+            {new Date(reminder.remindAt).toLocaleString()}
           </Text>
-        )}
-        <Text style={styles.reminderTime}>
-          {new Date(reminder.remindAt).toLocaleString()}
-        </Text>
-      </View>
-      <View style={styles.reminderChip}>
-        <Text style={styles.reminderChipText}>{reminder.priority}</Text>
-      </View>
-    </TouchableOpacity>
+        </View>
+        <View style={styles.reminderChip}>
+          <Text style={styles.reminderChipText}>{reminder.priority}</Text>
+        </View>
+      </TouchableOpacity>
+
+      {/* Action Chips */}
+      {reminder.status === 'PENDING' && (
+        <View style={styles.actionChips}>
+          <Pressable
+            style={[styles.chip, styles.completeChip]}
+            onPress={handleCompleteReminder}
+            disabled={updateReminderMutation.isPending}
+          >
+            <Text style={styles.chipText}>
+              {updateReminderMutation.isPending ? 'Completing...' : 'Complete'}
+            </Text>
+          </Pressable>
+          <Pressable
+            style={[styles.chip, styles.cancelChip]}
+            onPress={handleCancelReminder}
+            disabled={updateReminderMutation.isPending}
+          >
+            <Text style={styles.chipText}>
+              {updateReminderMutation.isPending ? 'Cancelling...' : 'Cancel'}
+            </Text>
+          </Pressable>
+        </View>
+      )}
+
+      {reminder.status === 'COMPLETED' && (
+        <View style={styles.actionChips}>
+          <Pressable
+            style={[styles.chip, styles.reopenChip]}
+            onPress={handleReopenReminder}
+            disabled={updateReminderMutation.isPending}
+          >
+            <Text style={styles.chipText}>
+              {updateReminderMutation.isPending ? 'Reopening...' : 'Reopen'}
+            </Text>
+          </Pressable>
+        </View>
+      )}
+    </View>
   );
 }
 
@@ -303,12 +418,14 @@ const styles = StyleSheet.create({
     color: '#1F2937',
     marginBottom: 8,
   },
+  reminderRowContainer: {
+    marginBottom: 8,
+  },
   reminderRow: {
     flexDirection: 'row',
     padding: 12,
     backgroundColor: '#F9FAFB',
     borderRadius: 8,
-    marginBottom: 8,
     alignItems: 'center',
   },
   reminderContent: {
@@ -341,12 +458,33 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#FFFFFF',
   },
-  actions: {
-    padding: 16,
+  actionChips: {
+    flexDirection: 'row',
+    paddingHorizontal: 12,
+    paddingBottom: 12,
     gap: 8,
   },
-  actionButton: {
-    marginVertical: 4,
+  chip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
+    justifyContent: 'center',
+    alignItems: 'center',
+    minWidth: 80,
+  },
+  completeChip: {
+    backgroundColor: '#22C55E',
+  },
+  cancelChip: {
+    backgroundColor: '#EF4444',
+  },
+  reopenChip: {
+    backgroundColor: '#3B82F6',
+  },
+  chipText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#FFFFFF',
   },
   errorText: {
     fontSize: 16,
