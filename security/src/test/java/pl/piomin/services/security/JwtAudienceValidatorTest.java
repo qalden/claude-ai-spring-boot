@@ -1,9 +1,8 @@
 package pl.piomin.services.security;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtException;
-import org.springframework.test.util.ReflectionTestUtils;
 import java.time.Instant;
 import java.util.*;
 
@@ -11,39 +10,41 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class JwtAudienceValidatorTest {
 
+    private final JwtAudienceValidator validator = new JwtAudienceValidator();
+
     @Test
     void shouldValidateWhenAudienceIsPresent() {
-        Jwt jwt = createJwt(List.of("person-api"));
+        OAuth2TokenValidatorResult result = validator.validate(createJwt(List.of("person-api")));
 
-        assertDoesNotThrow(() -> JwtAudienceValidator.validate(jwt));
-    }
-
-    @Test
-    void shouldThrowWhenAudienceIsEmpty() {
-        Jwt jwt = createJwt(List.of());
-
-        assertThrows(JwtException.class, () -> JwtAudienceValidator.validate(jwt));
-    }
-
-    @Test
-    void shouldThrowWhenAudienceIsNull() {
-        Jwt jwt = createJwtWithNullAudience();
-
-        assertThrows(JwtException.class, () -> JwtAudienceValidator.validate(jwt));
-    }
-
-    @Test
-    void shouldThrowWhenAudienceIsWrong() {
-        Jwt jwt = createJwt(List.of("wrong-audience"));
-
-        assertThrows(JwtException.class, () -> JwtAudienceValidator.validate(jwt));
+        assertFalse(result.hasErrors());
     }
 
     @Test
     void shouldValidateWhenAudienceContainsExpected() {
-        Jwt jwt = createJwt(List.of("person-api", "other-api"));
+        OAuth2TokenValidatorResult result = validator.validate(createJwt(List.of("person-api", "other-api")));
 
-        assertDoesNotThrow(() -> JwtAudienceValidator.validate(jwt));
+        assertFalse(result.hasErrors());
+    }
+
+    @Test
+    void shouldRejectWhenAudienceIsEmpty() {
+        OAuth2TokenValidatorResult result = validator.validate(createJwt(List.of()));
+
+        assertTrue(result.hasErrors());
+    }
+
+    @Test
+    void shouldRejectWhenAudienceIsNull() {
+        OAuth2TokenValidatorResult result = validator.validate(createJwtWithNullAudience());
+
+        assertTrue(result.hasErrors());
+    }
+
+    @Test
+    void shouldRejectWhenAudienceIsWrong() {
+        OAuth2TokenValidatorResult result = validator.validate(createJwt(List.of("wrong-audience")));
+
+        assertTrue(result.hasErrors());
     }
 
     private Jwt createJwt(List<String> audience) {

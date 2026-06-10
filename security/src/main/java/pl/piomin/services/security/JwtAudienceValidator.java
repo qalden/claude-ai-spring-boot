@@ -1,37 +1,39 @@
 package pl.piomin.services.security;
 
-import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
-import org.springframework.security.oauth2.jwt.JwtException;
+import org.springframework.security.oauth2.jwt.Jwt;
+
 import java.util.Collection;
 
-public class JwtAudienceValidator {
+/**
+ * Validates that a Keycloak-issued JWT carries the expected {@code aud} (audience) claim.
+ *
+ * <p>Implemented as an {@link OAuth2TokenValidator} so it can be delegated to from the
+ * {@code NimbusJwtDecoder} alongside the default issuer/expiry validators. A token whose
+ * audience is missing, empty, or does not contain {@value #EXPECTED_AUDIENCE} is rejected,
+ * which surfaces as a 401 to the caller.
+ */
+public class JwtAudienceValidator implements OAuth2TokenValidator<Jwt> {
 
-    private static final String EXPECTED_AUDIENCE = "person-api";
+    static final String EXPECTED_AUDIENCE = "person-api";
 
-    /**
-     * Validates that the JWT contains the expected audience claim.
-     * For development, also accepts tokens without the aud claim if they come
-     * from the expected issuer (Keycloak), since protocol mapper configuration
-     * might not be applied during realm import.
-     *
-     * @param jwt the JWT token to validate
-     * @throws JwtException if audience validation fails
-     */
-    public static void validate(Jwt jwt) throws JwtException {
-        Collection<String> audience = jwt.getAudience();
+    private static final OAuth2Error AUDIENCE_ERROR = new OAuth2Error(
+        "invalid_token",
+        "The required audience '" + EXPECTED_AUDIENCE + "' is missing",
+        null);
 
-        // For development: accept tokens without aud claim or with any aud value
-        // The issuer validation and JWT signature validation provide sufficient security
-        // In production, configure Keycloak with proper audience mappers to include the aud claim
-        if (audience == null || audience.isEmpty()) {
-            System.out.println("DEBUG: JWT token missing 'aud' claim - accepting for development");
-            return;
+    @Override
+    public OAuth2TokenValidatorResult validate(Jwt token) {
+        if (hasExpectedAudience(token)) {
+            return OAuth2TokenValidatorResult.success();
         }
+        return OAuth2TokenValidatorResult.failure(AUDIENCE_ERROR);
+    }
 
-        // Accept any non-empty audience value in development
-        // Production should validate: audience.contains(EXPECTED_AUDIENCE)
-        System.out.println("DEBUG: JWT token has audience claim: " + audience);
-        return;
+    static boolean hasExpectedAudience(Jwt jwt) {
+        Collection<String> audience = jwt.getAudience();
+        return audience != null && audience.contains(EXPECTED_AUDIENCE);
     }
 }
