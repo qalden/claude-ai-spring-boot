@@ -32,10 +32,18 @@ export async function createNotificationChannels(): Promise<void> {
   }
 
   for (const channel of NOTIFICATION_CHANNELS) {
-    await Notifications.setNotificationChannelAsync(channel.id, {
-      name: channel.name,
-      importance: AndroidImportance.HIGH,
-      sound: channel.sound,
-    });
+    try {
+      await Notifications.setNotificationChannelAsync(channel.id, {
+        name: channel.name,
+        importance: AndroidImportance.HIGH,
+        sound: channel.sound,
+      });
+    } catch (error) {
+      console.warn(
+        '[Notifications] Channel creation failed:',
+        channel.id,
+        error instanceof Error ? error.message : String(error)
+      );
+    }
   }
 }

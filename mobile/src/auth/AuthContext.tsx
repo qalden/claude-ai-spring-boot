@@ -96,8 +96,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // Register device for push notifications
     try {
+      console.info('[AuthContext] Requesting notification permissions...');
       const granted = await requestNotificationPermissions();
       if (granted) {
+        console.info('[AuthContext] Notification permissions granted');
         const token = await getPushToken();
         if (token) {
           setCurrentPushToken(token);
@@ -105,26 +107,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             pushToken: token,
             platform: Platform.OS === 'ios' ? 'IOS' : 'ANDROID',
           });
+          console.info('[AuthContext] Device registered for push notifications');
         }
+      } else {
+        console.warn('[AuthContext] Notification permissions denied');
       }
-    } catch {
-      // Silently fail - notifications are optional
+    } catch (error) {
+      console.warn(
+        '[AuthContext] Notification setup failed:',
+        error instanceof Error ? error.message : String(error)
+      );
     }
   }
 
   async function signOut() {
-    // Unregister device for push notifications before clearing tokens
+    // Retrieve token while auth is still valid (before any logout operations)
     const token = currentPushToken || (await getPushToken());
-    if (token) {
-      try {
-        await unregisterDevice.mutateAsync(token);
-      } catch {
-        // Silently fail - unregistration is optional
-      }
-    }
-
     const idToken = await tokenStorage.getIdToken();
+
     try {
+      // Unregister device for push notifications before clearing tokens
+      if (token) {
+        try {
+          await unregisterDevice.mutateAsync(token);
+          console.info('[AuthContext] Device unregistered from push notifications');
+        } catch (error) {
+          console.warn(
+            '[AuthContext] Device unregistration failed:',
+            error instanceof Error ? error.message : String(error)
+          );
+        }
+      }
+
+      // Then perform logout
       if (idToken) {
         await logout(authConfig, {
           idToken,

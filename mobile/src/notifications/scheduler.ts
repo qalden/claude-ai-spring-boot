@@ -9,7 +9,8 @@ export async function scheduleLocalReminder(
 ): Promise<void> {
   const triggerDate = new Date(reminder.remindAt);
 
-  if (triggerDate < new Date()) {
+  // Validate date parsing succeeded and trigger is in the future
+  if (!Number.isFinite(triggerDate.getTime()) || triggerDate <= new Date()) {
     return;
   }
 

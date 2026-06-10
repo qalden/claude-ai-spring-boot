@@ -12,7 +12,11 @@ export async function getPushToken(): Promise<string | null> {
   try {
     const token = await Notifications.getExpoPushTokenAsync();
     return token.data;
-  } catch {
+  } catch (error) {
+    console.warn(
+      '[getPushToken] Failed to retrieve token:',
+      error instanceof Error ? error.message : String(error)
+    );
     return null;
   }
 }

@@ -25,5 +25,10 @@ export function registerNotificationHandlers(
     }
   );
 
-  return () => subscription.remove();
+  return () => {
+    subscription.remove();
+    console.warn(
+      '[Notifications] Handler cleanup: subscription removed, Expo does not support unsetting handler'
+    );
+  };
 }

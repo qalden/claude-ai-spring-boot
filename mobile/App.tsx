@@ -26,9 +26,15 @@ function AppContent() {
     setAuthTokenGetter(getValidAccessToken);
   }, [getValidAccessToken]);
 
+  // Initialize notification handlers once on mount, no dependencies needed
   React.useEffect(() => {
     const unsubscribe = registerNotificationHandlers((id) => {
-      navigationRef.current?.navigate('Reminders', {
+      if (!navigationRef.current) {
+        console.warn('[Notification] Navigation ref not ready, notification skipped');
+        return;
+      }
+
+      navigationRef.current.navigate('Reminders', {
         screen: 'ReminderDetail',
         params: { id },
       });
