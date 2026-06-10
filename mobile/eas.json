@@ -5,16 +5,39 @@
   "build": {
     "development": {
       "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "http://10.0.0.2:8000"
+      },
       "android": {
-        "gradleCommand": ":app:assembleDebug"
+        "buildConfiguration": "debug"
       },
       "ios": {
-        "buildConfiguration": "Debug"
+        "buildConfiguration": "debug"
       }
     },
     "preview": {
-      "distribution": "internal"
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://staging.tra.go.tz"
+      },
+      "android": {
+        "buildConfiguration": "release"
+      },
+      "ios": {
+        "buildConfiguration": "release"
+      }
     },
-    "production": {}
+    "production": {
+      "distribution": "store",
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://api.tra.go.tz"
+      },
+      "android": {
+        "buildConfiguration": "release"
+      },
+      "ios": {
+        "buildConfiguration": "release"
+      }
+    }
   }
 }
