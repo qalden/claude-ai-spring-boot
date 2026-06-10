@@ -68,7 +68,7 @@ export function ProfileScreen({ navigation }: ProfileScreenProps) {
 
           <View style={styles.infoRow}>
             <Text style={styles.label}>Tenant</Text>
-            <Text style={styles.value}>{user.tenant}</Text>
+            <Text style={styles.value}>{user.tenant ?? 'Unknown'}</Text>
           </View>
         </View>
 
