@@ -4,8 +4,10 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import Toast from 'react-native-toast-message';
 import { apiClient } from '../client';
 import { ENDPOINTS } from '../endpoints';
+import { offlineQueue } from '../../utils/offlineQueue';
 import type {
   PageResponse,
   ReminderCreateRequest,
@@ -50,29 +52,58 @@ export function useCreateReminder() {
       apiClient
         .post<ReminderResponse>(ENDPOINTS.reminders, data)
         .then((r) => r.data),
+    onError: async (error: unknown, vars: ReminderCreateRequest) => {
+      const err = error as any;
+      if (!err.response || err.response.status === 0) {
+        await offlineQueue.enqueue({
+          method: 'POST',
+          url: ENDPOINTS.reminders,
+          data: vars,
+        });
+        Toast.show({
+          type: 'info',
+          text1: 'Saved offline',
+          text2: 'Will sync when connection returns',
+        });
+      }
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['reminders'] }),
     retry: 0,
   });
 }
 
-export function useUpdateReminder(id: number) {
+export function useUpdateReminder(reminderId: number) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: ReminderUpdateRequest) =>
       apiClient
-        .put<ReminderResponse>(ENDPOINTS.reminder(id), data)
+        .put<ReminderResponse>(ENDPOINTS.reminder(reminderId), data)
         .then((r) => r.data),
     onMutate: async (newData) => {
-      await qc.cancelQueries({ queryKey: ['reminders', id] });
-      const prev = qc.getQueryData<ReminderResponse>(['reminders', id]);
-      qc.setQueryData(['reminders', id], (old: ReminderResponse) => ({
+      await qc.cancelQueries({ queryKey: ['reminders', reminderId] });
+      const prev = qc.getQueryData<ReminderResponse>(['reminders', reminderId]);
+      qc.setQueryData(['reminders', reminderId], (old: ReminderResponse) => ({
         ...old,
         ...newData,
       }));
       return { prev };
     },
-    onError: (_err, _vars, ctx) => {
-      if (ctx?.prev) qc.setQueryData(['reminders', id], ctx.prev);
+    onError: async (_err, vars, ctx) => {
+      const err = _err as any;
+      if (!err.response || err.response.status === 0) {
+        await offlineQueue.enqueue({
+          method: 'PUT',
+          url: ENDPOINTS.reminder(reminderId),
+          data: vars,
+        });
+        Toast.show({
+          type: 'info',
+          text1: 'Saved offline',
+          text2: 'Will sync when connection returns',
+        });
+      } else if (ctx?.prev) {
+        qc.setQueryData(['reminders', reminderId], ctx.prev);
+      }
     },
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ['reminders'] });
@@ -98,6 +129,20 @@ export function useDeleteReminder() {
   return useMutation({
     mutationFn: (id: number) =>
       apiClient.delete(ENDPOINTS.reminder(id)).then(() => id),
+    onError: async (error: unknown, id: number) => {
+      const err = error as any;
+      if (!err.response || err.response.status === 0) {
+        await offlineQueue.enqueue({
+          method: 'DELETE',
+          url: ENDPOINTS.reminder(id),
+        });
+        Toast.show({
+          type: 'info',
+          text1: 'Saved offline',
+          text2: 'Will sync when connection returns',
+        });
+      }
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['reminders'] }),
     retry: 0,
   });

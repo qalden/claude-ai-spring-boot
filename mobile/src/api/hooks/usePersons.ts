@@ -4,8 +4,10 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import Toast from 'react-native-toast-message';
 import { apiClient } from '../client';
 import { ENDPOINTS } from '../endpoints';
+import { offlineQueue } from '../../utils/offlineQueue';
 import type {
   PageResponse,
   PersonRequest,
@@ -44,6 +46,21 @@ export function useCreatePerson() {
       apiClient
         .post<PersonResponse>(ENDPOINTS.persons, data)
         .then((r) => r.data),
+    onError: async (error: unknown, vars: PersonRequest) => {
+      const err = error as any;
+      if (!err.response || err.response.status === 0) {
+        await offlineQueue.enqueue({
+          method: 'POST',
+          url: ENDPOINTS.persons,
+          data: vars,
+        });
+        Toast.show({
+          type: 'info',
+          text1: 'Saved offline',
+          text2: 'Will sync when connection returns',
+        });
+      }
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['persons'] }),
     retry: 0,
   });
@@ -56,6 +73,21 @@ export function useUpdatePerson(id: number) {
       apiClient
         .put<PersonResponse>(ENDPOINTS.person(id), data)
         .then((r) => r.data),
+    onError: async (error: unknown, vars: PersonRequest) => {
+      const err = error as any;
+      if (!err.response || err.response.status === 0) {
+        await offlineQueue.enqueue({
+          method: 'PUT',
+          url: ENDPOINTS.person(id),
+          data: vars,
+        });
+        Toast.show({
+          type: 'info',
+          text1: 'Saved offline',
+          text2: 'Will sync when connection returns',
+        });
+      }
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['persons'] });
       qc.invalidateQueries({ queryKey: ['persons', id] });
@@ -68,6 +100,20 @@ export function useDeletePerson() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => apiClient.delete(ENDPOINTS.person(id)),
+    onError: async (error: unknown, personId: number) => {
+      const err = error as any;
+      if (!err.response || err.response.status === 0) {
+        await offlineQueue.enqueue({
+          method: 'DELETE',
+          url: ENDPOINTS.person(personId),
+        });
+        Toast.show({
+          type: 'info',
+          text1: 'Saved offline',
+          text2: 'Will sync when connection returns',
+        });
+      }
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['persons'] }),
     retry: 0,
   });
