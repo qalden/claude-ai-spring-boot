@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Deny all cleartext (HTTP) traffic by default across the whole app. -->
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <!-- Development only: trust the local self-signed certificate for localhost.
+         Cleartext is still denied, so only HTTPS with this cert (or a system CA)
+         is accepted. Production hosts fall through to base-config (system CAs). -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">localhost</domain>
+        <domain includeSubdomains="true">10.0.0.2</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/dev_self_signed" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

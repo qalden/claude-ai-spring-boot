@@ -6,7 +6,8 @@
     "development": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "http://10.0.0.2:8000"
+        "EXPO_PUBLIC_API_BASE_URL": "https://10.0.0.2:8443",
+        "EXPO_PUBLIC_KEYCLOAK_URL": "https://10.0.0.2:8443"
       },
       "android": {
         "buildConfiguration": "debug"
@@ -18,7 +19,8 @@
     "preview": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://staging.tra.go.tz"
+        "EXPO_PUBLIC_API_BASE_URL": "https://staging.tra.go.tz",
+        "EXPO_PUBLIC_KEYCLOAK_URL": "https://keycloak-staging.tra.go.tz"
       },
       "android": {
         "buildConfiguration": "release"
@@ -30,7 +32,8 @@
     "production": {
       "distribution": "store",
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://api.tra.go.tz"
+        "EXPO_PUBLIC_API_BASE_URL": "https://api.tra.go.tz",
+        "EXPO_PUBLIC_KEYCLOAK_URL": "https://keycloak.tra.go.tz"
       },
       "android": {
         "buildConfiguration": "release"

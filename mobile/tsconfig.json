@@ -5,7 +5,7 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "ignoreDeprecations": "6.0",
-    "types": ["node", "expo"]
+    "types": ["node", "expo", "jest"]
   },
   "include": ["index.js", "App.tsx", "src/**/*"],
   "exclude": ["node_modules", "dist", "build"]
