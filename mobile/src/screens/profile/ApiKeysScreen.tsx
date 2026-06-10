@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import {
   StyleSheet,
   Text,
@@ -35,6 +35,12 @@ export function ApiKeysScreen({}: ApiKeysScreenProps) {
   const [snackbarMessage, setSnackbarMessage] = useState('');
 
   const swipeableRefs = useRef<{ [key: number]: Swipeable | null }>({});
+
+  useEffect(() => {
+    return () => {
+      swipeableRefs.current = {};
+    };
+  }, []);
 
   const handleCreateKey = async () => {
     if (!label.trim()) {
@@ -78,9 +84,14 @@ export function ApiKeysScreen({}: ApiKeysScreenProps) {
   };
 
   const handleCopyKey = async () => {
-    await Clipboard.setString(plaintextKey);
-    setSnackbarMessage('Key copied to clipboard');
-    setSnackbarVisible(true);
+    try {
+      await Clipboard.setString(plaintextKey);
+      setSnackbarMessage('Key copied to clipboard');
+      setSnackbarVisible(true);
+    } catch (error) {
+      setSnackbarMessage('Failed to copy key');
+      setSnackbarVisible(true);
+    }
   };
 
   const renderRightActions = (itemId: number, isRevoked: boolean) => {
@@ -241,7 +252,10 @@ export function ApiKeysScreen({}: ApiKeysScreenProps) {
         visible={plainTextVisible}
         transparent
         animationType="slide"
-        onRequestClose={() => setPlainTextVisible(false)}
+        onRequestClose={() => {
+          setPlainTextVisible(false);
+          setPlaintextKey('');
+        }}
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
@@ -277,7 +291,10 @@ export function ApiKeysScreen({}: ApiKeysScreenProps) {
               </Button>
               <Button
                 mode="outlined"
-                onPress={() => setPlainTextVisible(false)}
+                onPress={() => {
+                  setPlainTextVisible(false);
+                  setPlaintextKey('');
+                }}
                 style={styles.doneButton}
               >
                 Done
