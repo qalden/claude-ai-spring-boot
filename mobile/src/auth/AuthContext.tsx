@@ -1,7 +1,10 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import { authorize, refresh, logout } from 'react-native-app-auth';
 import { authConfig } from './authConfig';
 import { tokenStorage } from './tokenStorage';
+import { requestNotificationPermissions, getPushToken } from '../notifications/setup';
+import { useRegisterDevice, useUnregisterDevice } from '../api/hooks/useDevices';
 
 interface AuthUser {
   sub: string;
@@ -43,6 +46,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [currentPushToken, setCurrentPushToken] = useState<string | null>(null);
+  const registerDevice = useRegisterDevice();
+  const unregisterDevice = useUnregisterDevice();
 
   useEffect(() => {
     (async () => {
@@ -87,9 +93,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     );
     setUser(decodeJwtPayload(result.accessToken) as unknown as AuthUser);
     setIsAuthenticated(true);
+
+    // Register device for push notifications
+    try {
+      const granted = await requestNotificationPermissions();
+      if (granted) {
+        const token = await getPushToken();
+        if (token) {
+          setCurrentPushToken(token);
+          await registerDevice.mutateAsync({
+            pushToken: token,
+            platform: Platform.OS === 'ios' ? 'IOS' : 'ANDROID',
+          });
+        }
+      }
+    } catch {
+      // Silently fail - notifications are optional
+    }
   }
 
   async function signOut() {
+    // Unregister device for push notifications before clearing tokens
+    const token = currentPushToken || (await getPushToken());
+    if (token) {
+      try {
+        await unregisterDevice.mutateAsync(token);
+      } catch {
+        // Silently fail - unregistration is optional
+      }
+    }
+
     const idToken = await tokenStorage.getIdToken();
     try {
       if (idToken) {
@@ -102,6 +135,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await tokenStorage.clearTokens();
       setIsAuthenticated(false);
       setUser(null);
+      setCurrentPushToken(null);
     }
   }
 
