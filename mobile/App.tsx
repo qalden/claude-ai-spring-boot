@@ -1,9 +1,12 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import NetInfo from '@react-native-community/netinfo';
 import { AuthProvider, useAuthContext } from './src/auth/AuthContext';
 import { setAuthTokenGetter, setLoginNavigator } from './src/api/client';
+import { apiClient } from './src/api/client';
 import { RootNavigator, navigationRef } from './src/navigation/RootNavigator';
 import { registerNotificationHandlers } from './src/notifications/handlers';
+import { offlineQueue } from './src/utils/offlineQueue';
 import Toast from 'react-native-toast-message';
 
 const queryClient = new QueryClient({
@@ -38,6 +41,19 @@ function AppContent() {
         screen: 'ReminderDetail',
         params: { id },
       });
+    });
+
+    return () => {
+      unsubscribe();
+    };
+  }, []);
+
+  // Flush offline queue when connection is restored
+  React.useEffect(() => {
+    const unsubscribe = NetInfo.addEventListener((state) => {
+      if (state.isConnected) {
+        offlineQueue.flush(apiClient);
+      }
     });
 
     return () => {
