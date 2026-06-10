@@ -3,6 +3,7 @@ package pl.piomin.services.api.security;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 import pl.piomin.services.api.entity.ApiKey;
 import pl.piomin.services.api.entity.TenantStatus;
 import pl.piomin.services.api.repository.ApiKeyRepository;
@@ -28,6 +29,7 @@ public class ApiKeyAuthenticatorImpl implements ApiKeyAuthenticator {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<AuthenticatedApiKey> authenticate(String rawToken) {
         if (rawToken == null) return Optional.empty();
         // Limit to 3 parts because the base64url-encoded secret may itself contain '_'.

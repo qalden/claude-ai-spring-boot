@@ -11,7 +11,9 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://localhost:8080/realms/spring-boot
+          # Use jwk-set-uri instead of issuer-uri to prevent OIDC discovery network call
+          # during test context startup (no Keycloak server in unit tests).
+          jwk-set-uri: http://localhost:8080/realms/spring-boot/protocol/openid-connect/certs
 
 # Disable the default-tenant initializer in test slices (@WebMvcTest, @DataJpaTest).
 # These slices have no DB set up for DefaultTenantInitializer to query; controller tests

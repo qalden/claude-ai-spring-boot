@@ -45,15 +45,15 @@
         {
           "name": "tenant",
           "protocol": "openid-connect",
-          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
           "consentRequired": false,
           "config": {
+            "user.attribute": "tenant",
             "claim.name": "tenant",
-            "claim.value": "default",
-            "claim.value.type": "String",
+            "jsonType.label": "String",
             "access.token.claim": "true",
-            "id.token.claim": "true",
-            "userinfo.token.claim": "true"
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
           }
         }
       ]
@@ -87,15 +87,15 @@
         {
           "name": "tenant",
           "protocol": "openid-connect",
-          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
           "consentRequired": false,
           "config": {
+            "user.attribute": "tenant",
             "claim.name": "tenant",
-            "claim.value": "default",
-            "claim.value.type": "String",
+            "jsonType.label": "String",
             "access.token.claim": "true",
-            "id.token.claim": "true",
-            "userinfo.token.claim": "true"
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
           }
         }
       ]

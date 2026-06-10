@@ -69,7 +69,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void validationError_returns400_withProblemDetailBody() throws Exception {
-        mockMvc.perform(post("/persons").with(TenantTestSupport.mintJwtPostProcessor("u1", "default"))
+        mockMvc.perform(post("/api/v1/persons").with(TenantTestSupport.mintJwtPostProcessor("u1", "default"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"firstName\":\"\",\"lastName\":\"\",\"email\":\"not-an-email\"}"))
             .andExpect(status().isBadRequest())
@@ -86,7 +86,7 @@ class GlobalExceptionHandlerTest {
         when(personService.findById(eq("u1"), eq(99L)))
             .thenThrow(new NoSuchElementException("Person not found: 99"));
 
-        mockMvc.perform(get("/persons/99").with(TenantTestSupport.mintJwtPostProcessor("u1", "default")))
+        mockMvc.perform(get("/api/v1/persons/99").with(TenantTestSupport.mintJwtPostProcessor("u1", "default")))
             .andExpect(status().isNotFound())
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.title").value("Not Found"))
@@ -99,7 +99,7 @@ class GlobalExceptionHandlerTest {
         when(personService.findById(eq("u1"), any()))
             .thenThrow(new RuntimeException("SQLState[23505] duplicate key in PUBLIC.PERSON"));
 
-        mockMvc.perform(get("/persons/1").with(TenantTestSupport.mintJwtPostProcessor("u1", "default")))
+        mockMvc.perform(get("/api/v1/persons/1").with(TenantTestSupport.mintJwtPostProcessor("u1", "default")))
             .andExpect(status().isInternalServerError())
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.title").value("Internal Server Error"))
@@ -114,7 +114,7 @@ class GlobalExceptionHandlerTest {
         when(personService.create(eq("u1"), any(PersonRequest.class)))
             .thenThrow(new IllegalArgumentException("email must contain @"));
 
-        mockMvc.perform(post("/persons").with(TenantTestSupport.mintJwtPostProcessor("u1", "default"))
+        mockMvc.perform(post("/api/v1/persons").with(TenantTestSupport.mintJwtPostProcessor("u1", "default"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"firstName\":\"a\",\"lastName\":\"b\",\"email\":\"a@b.com\"}"))
             .andExpect(status().isBadRequest())
@@ -127,7 +127,7 @@ class GlobalExceptionHandlerTest {
         when(personService.create(eq("u1"), any(PersonRequest.class)))
             .thenThrow(new IllegalStateException("Cannot delete person: 2 reminder(s) still reference it"));
 
-        mockMvc.perform(post("/persons").with(TenantTestSupport.mintJwtPostProcessor("u1", "default"))
+        mockMvc.perform(post("/api/v1/persons").with(TenantTestSupport.mintJwtPostProcessor("u1", "default"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"firstName\":\"a\",\"lastName\":\"b\",\"email\":\"a@b.com\"}"))
             .andExpect(status().isConflict())
@@ -139,7 +139,7 @@ class GlobalExceptionHandlerTest {
         when(personService.create(eq("u1"), any(PersonRequest.class)))
             .thenThrow(new ReminderStateException("Cannot revert a reminder to PENDING from CANCELLED"));
 
-        mockMvc.perform(post("/persons").with(TenantTestSupport.mintJwtPostProcessor("u1", "default"))
+        mockMvc.perform(post("/api/v1/persons").with(TenantTestSupport.mintJwtPostProcessor("u1", "default"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"firstName\":\"a\",\"lastName\":\"b\",\"email\":\"a@b.com\"}"))
             .andExpect(status().isUnprocessableEntity())
@@ -153,7 +153,7 @@ class GlobalExceptionHandlerTest {
             .thenThrow(new org.springframework.dao.DataIntegrityViolationException(
                 "duplicate key value violates unique constraint \"person_email_key\""));
 
-        mockMvc.perform(post("/persons").with(TenantTestSupport.mintJwtPostProcessor("u1", "default"))
+        mockMvc.perform(post("/api/v1/persons").with(TenantTestSupport.mintJwtPostProcessor("u1", "default"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"firstName\":\"a\",\"lastName\":\"b\",\"email\":\"a@b.com\"}"))
             .andExpect(status().isConflict())

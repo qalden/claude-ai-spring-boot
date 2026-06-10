@@ -134,7 +134,7 @@ class ApiKeyAuthFilterIntegrationTest {
         personRepo.save(new Person(acme, "bob", "Bob1", "User", "b1@acme.test"));
         personRepo.save(new Person(acme, "bob", "Bob2", "User", "b2@acme.test"));
 
-        mockMvc.perform(get("/persons").param("size", "100")
+        mockMvc.perform(get("/api/v1/persons").param("size", "100")
                 .header(HttpHeaders.AUTHORIZATION, authHeader(minted.plaintext())))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content.length()").value(2))
@@ -150,7 +150,7 @@ class ApiKeyAuthFilterIntegrationTest {
         Tenant acme = tenantRepo.save(new Tenant("acme", "Acme Inc"));
         ApiKeyMinter.Result minted = minter.mint(acme, "alice", "ci-bot");
 
-        mockMvc.perform(get("/persons")
+        mockMvc.perform(get("/api/v1/persons")
                 .header(HttpHeaders.AUTHORIZATION, authHeader(minted.plaintext())))
             .andExpect(status().isUnauthorized())
             .andExpect(content().contentType("application/problem+json"))
@@ -168,7 +168,7 @@ class ApiKeyAuthFilterIntegrationTest {
         char tampered = (first == 'A') ? 'B' : 'A';
         String tamperedToken = parts[0] + "_" + parts[1] + "_" + tampered + parts[2].substring(1);
 
-        mockMvc.perform(get("/persons")
+        mockMvc.perform(get("/api/v1/persons")
                 .header(HttpHeaders.AUTHORIZATION, authHeader(tamperedToken)))
             .andExpect(status().isUnauthorized());
     }
@@ -181,7 +181,7 @@ class ApiKeyAuthFilterIntegrationTest {
         entity.revoke();
         apiKeyRepo.save(entity);
 
-        mockMvc.perform(get("/persons")
+        mockMvc.perform(get("/api/v1/persons")
                 .header(HttpHeaders.AUTHORIZATION, authHeader(minted.plaintext())))
             .andExpect(status().isUnauthorized());
     }
@@ -197,7 +197,7 @@ class ApiKeyAuthFilterIntegrationTest {
         ApiKeyMinter.Result minted = minter.mint(saved, "alice", "ci-bot");
         apiKeyRepo.save(minted.entity());
 
-        mockMvc.perform(get("/persons")
+        mockMvc.perform(get("/api/v1/persons")
                 .header(HttpHeaders.AUTHORIZATION, authHeader(minted.plaintext())))
             .andExpect(status().isUnauthorized());
     }

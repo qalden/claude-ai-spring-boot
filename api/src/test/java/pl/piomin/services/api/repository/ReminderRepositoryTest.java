@@ -28,11 +28,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 @Import(ReminderRepositoryTest.AuditConfig.class)
 class ReminderRepositoryTest {
 
-    private static final String OWNER_A = "owner-a";
-    private static final String OWNER_B = "owner-b";
-
     @EnableJpaAuditing
     static class AuditConfig {}
+
+    private static final String OWNER_A = "owner-a";
+    private static final String OWNER_B = "owner-b";
 
     @Autowired
     private ReminderRepository repository;

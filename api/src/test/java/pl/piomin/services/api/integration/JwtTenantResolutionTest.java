@@ -111,7 +111,7 @@ class JwtTenantResolutionTest {
         personRepo.save(new Person(acme, "alice", "Acme2", "User", "u2@acme.test"));
         personRepo.save(new Person(acme, "alice", "Acme3", "User", "u3@acme.test"));
 
-        mockMvc.perform(get("/persons").param("size", "100")
+        mockMvc.perform(get("/api/v1/persons").param("size", "100")
                 .with(mintJwtPostProcessor("alice", "default")))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content.length()").value(2))
@@ -123,7 +123,7 @@ class JwtTenantResolutionTest {
         // Same owner, different tenant claim — proves the JWT claim drives resolution,
         // not a hardcoded default. Without this second request, a filter that always
         // resolved to `default` would pass test 1.
-        mockMvc.perform(get("/persons").param("size", "100")
+        mockMvc.perform(get("/api/v1/persons").param("size", "100")
                 .with(mintJwtPostProcessor("alice", "acme")))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content.length()").value(3))
@@ -134,7 +134,7 @@ class JwtTenantResolutionTest {
 
     @Test
     void request_withMissingTenantClaim_returns401() throws Exception {
-        mockMvc.perform(get("/persons")
+        mockMvc.perform(get("/api/v1/persons")
                 .with(SecurityMockMvcRequestPostProcessors
                     .jwt()
                     .jwt(j -> j.subject("alice"))
@@ -146,7 +146,7 @@ class JwtTenantResolutionTest {
 
     @Test
     void request_withUnknownTenantSlug_returns401() throws Exception {
-        mockMvc.perform(get("/persons")
+        mockMvc.perform(get("/api/v1/persons")
                 .with(mintJwtPostProcessor("alice", "no-such-tenant")))
             .andExpect(status().isUnauthorized());
     }
@@ -159,7 +159,7 @@ class JwtTenantResolutionTest {
         statusField.set(suspended, TenantStatus.SUSPENDED);
         tenantRepo.save(suspended);
 
-        mockMvc.perform(get("/persons")
+        mockMvc.perform(get("/api/v1/persons")
                 .with(mintJwtPostProcessor("alice", "suspended-tenant")))
             .andExpect(status().isUnauthorized());
     }
@@ -169,7 +169,7 @@ class JwtTenantResolutionTest {
         Tenant defaultTenant = tenantRepo.findBySlug("default").orElseThrow();
         personRepo.save(new Person(defaultTenant, "bob", "Bob", "Builder", "bob@default.test"));
 
-        mockMvc.perform(get("/persons")
+        mockMvc.perform(get("/api/v1/persons")
                 .with(mintJwtPostProcessor("bob", "default")))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content.length()").value(1))
