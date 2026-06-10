@@ -21,3 +21,12 @@ springdoc:
     enabled: false
   api-docs:
     enabled: false
+
+# ---- Actuator (prod overrides) ----
+# Belt-and-suspenders: explicitly disable the loggers endpoint even if base config changes.
+# The base config already omits 'loggers' from the exposure list; this disables the bean
+# entirely so it cannot be re-enabled by accidental include: '*' in any overlay.
+management:
+  endpoint:
+    loggers:
+      enabled: false

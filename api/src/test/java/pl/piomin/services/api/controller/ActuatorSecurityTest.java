@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.TestPropertySource;
@@ -17,6 +18,7 @@ import pl.piomin.services.security.SecurityConfig;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -27,6 +29,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *   permitted; the actual response may be 404 or a dispatch-error depending on servlet config).
  * - All other /actuator/** paths: unauthenticated requests must return 401, never a leaky 404.
  *   Authenticated requests without ROLE_admin must return 403.
+ * - /actuator/loggers: must require ROLE_admin (401 without token, 403 without role).
+ *   POST to /actuator/loggers/** must be blocked unless caller holds ROLE_admin — prevents
+ *   runtime log-level tampering (silencing security logs, enabling verbose data extraction).
  */
 @WebMvcTest(controllers = PersonController.class)
 @Import({ApiSecurityConfig.class, SecurityConfig.class})
@@ -103,5 +108,66 @@ class ActuatorSecurityTest {
         mockMvc.perform(get("/actuator/metrics")
                 .with(jwt().jwt(j -> j.subject("regular-user"))))
             .andExpect(status().isForbidden());
+    }
+
+    // ---- /actuator/loggers — must be guarded: 401 without token, 403 without admin role ----
+    // This prevents an attacker from silencing security logs or enabling verbose logging
+    // to extract sensitive data at runtime.
+
+    @Test
+    void actuatorLoggers_unauthenticated_returns401() throws Exception {
+        mockMvc.perform(get("/actuator/loggers"))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void actuatorLoggers_authenticatedWithoutAdminRole_returns403() throws Exception {
+        mockMvc.perform(get("/actuator/loggers")
+                .with(jwt().jwt(j -> j.subject("regular-user"))))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void actuatorLoggers_withAdminRole_passesSecurityCheck() throws Exception {
+        // Security passes with ROLE_admin; endpoint resolves to 404/500 (actuator not on
+        // classpath in this @WebMvcTest slice), but must NOT be 401 or 403.
+        int status = mockMvc.perform(get("/actuator/loggers")
+                .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_admin"))))
+            .andReturn().getResponse().getStatus();
+        org.assertj.core.api.Assertions.assertThat(status).isNotIn(401, 403);
+    }
+
+    @Test
+    void actuatorLoggersPost_unauthenticated_returns401() throws Exception {
+        // Unauthenticated POST to change a log level must be blocked — the most dangerous
+        // operation (an attacker could silence security.* loggers).
+        String body = "{\"configuredLevel\": \"OFF\"}";
+        mockMvc.perform(post("/actuator/loggers/ROOT")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void actuatorLoggersPost_authenticatedWithoutAdminRole_returns403() throws Exception {
+        String body = "{\"configuredLevel\": \"DEBUG\"}";
+        mockMvc.perform(post("/actuator/loggers/ROOT")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)
+                .with(jwt().jwt(j -> j.subject("regular-user"))))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void actuatorLoggersPost_withAdminRole_passesSecurityCheck() throws Exception {
+        // ROLE_admin is the only principal allowed to change log levels at runtime.
+        // The request passes security and resolves to 404/500 (no actuator handler in slice).
+        String body = "{\"configuredLevel\": \"DEBUG\"}";
+        int status = mockMvc.perform(post("/actuator/loggers/ROOT")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)
+                .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_admin"))))
+            .andReturn().getResponse().getStatus();
+        org.assertj.core.api.Assertions.assertThat(status).isNotIn(401, 403);
     }
 }

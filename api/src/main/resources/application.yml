@@ -63,14 +63,19 @@ spring.servlet.multipart:
 # Exposes /actuator/health, /actuator/metrics, /actuator/prometheus for observability.
 # SecurityFilterChain in ApiSecurityConfig enforces auth on /actuator/** except
 # /actuator/health and /actuator/info (publicly accessible for load-balancer probes).
+# The writable /actuator/loggers endpoint is NOT exposed in the base config to prevent
+# runtime log-level tampering (silencing security logs, verbose data extraction).
+# Enable it in application-dev.yml only when local debugging requires it.
 management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics,prometheus,loggers
+        include: health,info,metrics,prometheus
   endpoint:
     health:
       show-details: when-authorized
+    loggers:
+      enabled: false
     prometheus:
       enabled: true
   metrics:
