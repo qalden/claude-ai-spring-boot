@@ -1,6 +1,21 @@
 version: 2.1
 
 jobs:
+  mobile-build:
+    docker:
+      - image: cimg/node:20.0
+    steps:
+      - checkout
+      - run:
+          name: Install mobile dependencies
+          command: cd mobile && npm ci
+      - run:
+          name: TypeScript strict check
+          command: cd mobile && npx tsc --noEmit
+      - run:
+          name: Run mobile tests
+          command: cd mobile && npm test -- --passWithNoTests
+
   build:
     # machine executor provides a full Docker daemon, which is required for Testcontainers
     # (FlywayMigrationIntegrationTest spins up a real Postgres container).
@@ -76,4 +91,5 @@ jobs:
 workflows:
   build-and-test:
     jobs:
+      - mobile-build
       - build
