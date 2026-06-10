@@ -4,17 +4,19 @@ jobs:
   mobile-build:
     docker:
       - image: cimg/node:20.0
+    working_directory: ~/repo/mobile
     steps:
-      - checkout
+      - checkout:
+          path: ~/repo
       - run:
           name: Install mobile dependencies
-          command: cd mobile && npm ci
+          command: npm ci
       - run:
           name: TypeScript strict check
-          command: cd mobile && npx tsc --noEmit
+          command: npx tsc --noEmit
       - run:
           name: Run mobile tests
-          command: cd mobile && npm test -- --passWithNoTests
+          command: npm test -- --passWithNoTests
 
   build:
     # machine executor provides a full Docker daemon, which is required for Testcontainers

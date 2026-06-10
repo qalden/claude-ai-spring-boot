@@ -46,6 +46,8 @@ Development builds use internal distribution and connect to the local developmen
 - Android Emulator or iOS Simulator running
 - Local API server running on http://10.0.0.2:8000 (or update IP in eas.json)
 
+**Note:** On Android Emulator, use host IP `10.0.0.2` (cannot use localhost). On iOS Simulator, use `localhost` (runs on host network).
+
 ### Build Steps
 
 **For Android (development):**
@@ -117,7 +119,7 @@ Production builds are submitted to app stores (Google Play Store and Apple App S
 - **Android**: Google Play Service Account JSON file (`gcp-service-account.json`)
 - **iOS**: Apple Developer certificate, provisioning profile, and App Store Connect access
 - Production API running at https://api.tra.go.tz
-- Version bump in `app.json` (increment version number)
+- Increment `expo.version` in `app.json` (e.g., `1.0.0` → `1.1.0`)
 
 ### Build Steps
 
@@ -191,6 +193,12 @@ mobile-build:
 - Blocks merge if build fails (configure in branch protection rules)
 
 **Note**: The CI job validates code quality only. Actual EAS builds (which create APKs/IPAs) are triggered manually via `eas build` commands by developers—they are not part of the automated CI pipeline.
+
+**Why EAS builds aren't in CI:**
+- EAS builds require Expo credentials and paid build servers
+- Dev/preview builds are triggered manually by developers as needed
+- CI focuses on code quality validation (TypeScript, tests) only
+- Production builds are intentional and manual to prevent accidental releases
 
 ## Troubleshooting
 
@@ -268,6 +276,13 @@ adb install -r app-debug.apk  # Reinstall, replacing existing
 The app uses environment variables prefixed with `EXPO_PUBLIC_` (these are public and baked into the app):
 
 - `EXPO_PUBLIC_API_BASE_URL` — API server URL (set per profile in `eas.json`)
+
+**Currently configured environment variables:**
+- `EXPO_PUBLIC_API_BASE_URL` — Backend API endpoint (required, set per build profile in `eas.json`)
+
+**Future env vars (for planned features):**
+- Analytics/crash reporting endpoints (not yet configured)
+- Feature flags (not yet configured)
 
 **Never include secrets** (API keys, tokens, passwords) in environment variables—they will be visible to users. Use secure token storage instead:
 - iOS: Keychain (via `expo-secure-store`)
