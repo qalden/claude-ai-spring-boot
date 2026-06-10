@@ -18,18 +18,20 @@ type NotificationSettingsScreenProps = NativeStackScreenProps<
 
 const AVAILABLE_SOUNDS = ['default', 'chime', 'alarm'];
 
+const DEFAULT_PREFS: NotificationPreference = {
+  defaultSound: 'default',
+  soundLow: 'default',
+  soundMedium: 'chime',
+  soundHigh: 'alarm',
+};
+
 export function NotificationSettingsScreen({
   navigation,
 }: NotificationSettingsScreenProps) {
   const { data: prefs, isLoading } = useNotificationPrefs();
   const updateMutation = useUpdateNotificationPrefs();
 
-  const [preferences, setPreferences] = useState<NotificationPreference>({
-    defaultSound: 'default',
-    soundLow: 'default',
-    soundMedium: 'chime',
-    soundHigh: 'alarm',
-  });
+  const [preferences, setPreferences] = useState<NotificationPreference>(DEFAULT_PREFS);
 
   const [snackbarVisible, setSnackbarVisible] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
@@ -37,7 +39,7 @@ export function NotificationSettingsScreen({
 
   useEffect(() => {
     if (prefs) {
-      setPreferences(prefs);
+      setPreferences(prev => ({ ...DEFAULT_PREFS, ...prefs }));
     }
   }, [prefs]);
 
