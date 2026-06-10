@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+
+    <!-- Import Spring Boot's default base configuration -->
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
+    <!-- Console appender: JSON for all profiles -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <includeCallerData>false</includeCallerData>
+            <customFields>{"service.name":"${ELASTIC_APM_SERVICE_NAME:-person-api}","environment":"${ELASTIC_APM_ENVIRONMENT:-dev}"}</customFields>
+            <fieldNames>
+                <level>log.level</level>
+                <logger>log.logger</logger>
+                <thread>process.thread.name</thread>
+                <message>message</message>
+                <levelValue>[ignore]</levelValue>
+            </fieldNames>
+        </encoder>
+    </appender>
+
+    <!-- Logstash TCP appender: active in dev and prod profiles -->
+    <springProfile name="dev,prod">
+        <appender name="LOGSTASH" class="net.logstash.logback.appender.LogstashTcpSocketAppender">
+            <destination>logstash:5000</destination>
+            <reconnectionDelay>10 seconds</reconnectionDelay>
+            <keepAliveDuration>5 minutes</keepAliveDuration>
+            <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+                <includeCallerData>false</includeCallerData>
+                <customFields>{"service.name":"${ELASTIC_APM_SERVICE_NAME:-person-api}","environment":"${ELASTIC_APM_ENVIRONMENT:-dev}"}</customFields>
+                <fieldNames>
+                    <level>log.level</level>
+                    <logger>log.logger</logger>
+                    <thread>process.thread.name</thread>
+                    <message>message</message>
+                    <levelValue>[ignore]</levelValue>
+                </fieldNames>
+            </encoder>
+        </appender>
+
+        <!-- Async wrapper to avoid blocking request threads on TCP write -->
+        <appender name="LOGSTASH_ASYNC" class="ch.qos.logback.classic.AsyncAppender">
+            <appender-ref ref="LOGSTASH"/>
+            <queueSize>512</queueSize>
+            <discardingThreshold>0</discardingThreshold>
+            <neverBlock>true</neverBlock>
+        </appender>
+
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="LOGSTASH_ASYNC"/>
+        </root>
+    </springProfile>
+
+    <!-- Default (test, no-profile): console only, no TCP -->
+    <springProfile name="!dev &amp; !prod">
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+    </springProfile>
+
+    <!-- Reduce noise from framework internals -->
+    <logger name="org.springframework.security" level="WARN"/>
+    <logger name="org.hibernate" level="WARN"/>
+    <logger name="org.flywaydb" level="INFO"/>
+    <logger name="com.zaxxer.hikari" level="WARN"/>
+
+</configuration>

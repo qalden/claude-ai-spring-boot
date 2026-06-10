@@ -15,10 +15,12 @@ COPY . .
 # Build arguments for environment configuration
 ARG VITE_API_BASE_URL=/api
 ARG VITE_KEYCLOAK_URL=http://localhost:8080
+ARG VITE_APM_SERVER_URL=http://localhost:8200
 
 # Set environment variables from build args (required for Vite to pick them up)
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 ENV VITE_KEYCLOAK_URL=${VITE_KEYCLOAK_URL}
+ENV VITE_APM_SERVER_URL=${VITE_APM_SERVER_URL}
 
 # Build the Vite app (env vars are baked in at build time)
 RUN npm run build

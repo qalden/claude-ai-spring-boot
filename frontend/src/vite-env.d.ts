@@ -3,6 +3,7 @@
 interface ImportMetaEnv {
   readonly VITE_API_BASE_URL: string;
   readonly VITE_KEYCLOAK_URL: string;
+  readonly VITE_APM_SERVER_URL: string;
 }
 
 interface ImportMeta {

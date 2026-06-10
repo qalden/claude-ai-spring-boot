@@ -14,6 +14,7 @@
     "test:e2e:ui": "playwright test --ui"
   },
   "dependencies": {
+    "@elastic/apm-rum": "^5.16.0",
     "@hookform/resolvers": "^5.4.0",
     "@tanstack/react-query": "^5.28.0",
     "@vitest/coverage-v8": "^1.6.1",
