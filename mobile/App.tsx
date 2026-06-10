@@ -2,7 +2,8 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuthContext } from './src/auth/AuthContext';
 import { setAuthTokenGetter, setLoginNavigator } from './src/api/client';
-import { RootNavigator } from './src/navigation/RootNavigator';
+import { RootNavigator, navigationRef } from './src/navigation/RootNavigator';
+import { registerNotificationHandlers } from './src/notifications/handlers';
 import Toast from 'react-native-toast-message';
 
 const queryClient = new QueryClient({
@@ -24,6 +25,19 @@ function AppContent() {
   React.useEffect(() => {
     setAuthTokenGetter(getValidAccessToken);
   }, [getValidAccessToken]);
+
+  React.useEffect(() => {
+    const unsubscribe = registerNotificationHandlers((id) => {
+      navigationRef.current?.navigate('Reminders', {
+        screen: 'ReminderDetail',
+        params: { id },
+      });
+    });
+
+    return () => {
+      unsubscribe();
+    };
+  }, []);
 
   return (
     <>
