@@ -7,6 +7,14 @@ node_modules/
 /dist
 /build
 
+# Compiled TypeScript artifacts accidentally emitted into src/
+# (tsc is configured with noEmit; these guard against regressions)
+/src/**/*.js
+/src/**/*.js.map
+/src/**/*.d.ts.map
+/src/**/*.d.ts
+!/src/vite-env.d.ts
+
 # Environment
 .env.local
 .env.*.local

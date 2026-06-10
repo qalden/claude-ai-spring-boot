@@ -1,4 +1,5 @@
-import { createContext, useState, useCallback, useEffect } from 'react';
+import { createContext, useState, useCallback } from 'react';
+import { getAccessToken, setAccessToken, SESSION_STORAGE_KEY } from './tokenStore';
 
 export interface DecodedToken {
   sub: string;
@@ -19,24 +20,54 @@ export interface AuthContextType {
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [token, setToken] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+// Initialize from sessionStorage so a same-tab reload survives, but keep the
+// token in memory thereafter. sessionStorage is cleared when the tab closes,
+// unlike localStorage which persists indefinitely and is trivially read by an
+// XSS payload.
+const readSessionToken = (): string | null => {
+  try {
+    return sessionStorage.getItem(SESSION_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+};
 
-  useEffect(() => {
-    const storedToken = localStorage.getItem('access_token');
-    setToken(storedToken);
-    setIsLoading(false);
-  }, []);
+// Synchronously update the in-memory store and the sessionStorage mirror.
+// Done synchronously (not in an effect) so the axios client never reads a stale
+// token between a state change and the next render's passive effects.
+const persistToken = (token: string | null): void => {
+  setAccessToken(token);
+  try {
+    if (token) {
+      sessionStorage.setItem(SESSION_STORAGE_KEY, token);
+    } else {
+      sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    }
+  } catch {
+    // sessionStorage unavailable (e.g. privacy mode); in-memory store still works.
+  }
+};
+
+const initialToken = (): string | null => {
+  const stored = readSessionToken();
+  // Prime the in-memory store synchronously so the axios client has the token
+  // even on the very first request after a reload.
+  setAccessToken(stored);
+  return stored;
+};
+
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [token, setToken] = useState<string | null>(initialToken);
+  const [isLoading] = useState(false);
 
   const login = useCallback((newToken: string) => {
+    persistToken(newToken);
     setToken(newToken);
-    localStorage.setItem('access_token', newToken);
   }, []);
 
   const logout = useCallback(() => {
+    persistToken(null);
     setToken(null);
-    localStorage.removeItem('access_token');
   }, []);
 
   const getCurrentUser = useCallback((): DecodedToken | null => {
@@ -66,3 +97,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     </AuthContext.Provider>
   );
 };
+
+// Re-export so the token getter is importable from the auth module.
+export { getAccessToken };
