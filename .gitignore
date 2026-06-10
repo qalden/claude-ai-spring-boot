@@ -24,3 +24,5 @@ dependency-graph.svg
 graphify-out/
 CLAUDE.md
 .env.local
+# TLS private key for local dev (self-signed; never commit real private keys)
+nginx/certs/server.key

@@ -26,13 +26,16 @@ services:
       KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:?KEYCLOAK_ADMIN is required}
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?KEYCLOAK_ADMIN_PASSWORD is required}
       KC_HTTP_PORT: "8080"
-      # Use internal Docker service name for JWT issuer consistency
+      # Internal Docker service name for JWT issuer consistency.
       # JWT tokens will have: iss=http://keycloak:8080/realms/spring-boot
-      # This works for both internal service communication and API validation
-      # Nginx reverse proxy on host presents consistent http://localhost:8000
+      # API validates against the same internal URI; nginx handles external TLS termination.
       KC_HOSTNAME: keycloak
       KC_HOSTNAME_PROTOCOL: http
       KC_HOSTNAME_PORT: 8080
+      # Tell Keycloak it sits behind a reverse proxy that terminates TLS (edge mode).
+      # This ensures Keycloak trusts X-Forwarded-Proto: https from nginx so redirect
+      # URIs in OAuth flows use https:// when accessed externally.
+      KC_PROXY: edge
       # Force reimport of realm with protocol mapper changes
       KC_IMPORT_REALM_REALM_STRATEGY: OVERWRITE
     volumes:
@@ -102,9 +105,9 @@ services:
     build:
       context: ./frontend
       args:
-        # Frontend will access API through nginx reverse proxy on localhost:8000
-        VITE_API_BASE_URL: http://localhost:8000/api
-        VITE_KEYCLOAK_URL: http://localhost:8000
+        # Frontend accesses API and Keycloak through the nginx TLS reverse proxy on localhost:8443
+        VITE_API_BASE_URL: https://localhost:8443/api
+        VITE_KEYCLOAK_URL: https://localhost:8443
         VITE_APM_SERVER_URL: http://localhost:8200
     ports:
       - "0.0.0.0:3000:80"
@@ -117,15 +120,19 @@ services:
     image: nginx:1.27-alpine
     container_name: claude-ai-spring-boot-nginx
     ports:
-      - "0.0.0.0:8000:80"
+      # HTTPS — primary entry point for all traffic
+      - "0.0.0.0:8443:443"
+      # HTTP — redirects to HTTPS (port 80 inside container → 8080 on host)
+      - "0.0.0.0:8080:80"
     volumes:
-      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
     depends_on:
       - frontend
       - api
       - keycloak
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost/health"]
+      test: ["CMD", "wget", "-qO-", "--no-check-certificate", "https://localhost/health"]
       interval: 30s
       timeout: 5s
       retries: 3
