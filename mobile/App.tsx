@@ -7,6 +7,7 @@ import { apiClient } from './src/api/client';
 import { RootNavigator, navigationRef } from './src/navigation/RootNavigator';
 import { registerNotificationHandlers } from './src/notifications/handlers';
 import { offlineQueue } from './src/utils/offlineQueue';
+import { configureCertificatePinning } from './src/security/certificatePinning';
 import Toast from 'react-native-toast-message';
 
 const queryClient = new QueryClient({
@@ -24,6 +25,11 @@ const queryClient = new QueryClient({
 
 function AppContent() {
   const { getValidAccessToken } = useAuthContext();
+
+  // Initialize security features on app startup
+  React.useEffect(() => {
+    configureCertificatePinning();
+  }, []);
 
   React.useEffect(() => {
     setAuthTokenGetter(getValidAccessToken);
