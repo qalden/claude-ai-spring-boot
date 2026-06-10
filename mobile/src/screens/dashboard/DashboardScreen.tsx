@@ -146,7 +146,7 @@ export function DashboardScreen({ navigation }: DashboardScreenProps) {
           />
         }
         ListEmptyComponent={
-          recentReminders.length === 0 ? (
+          recentReminders.length === 0 && !remindersLoading ? (
             <View style={styles.emptyReminders}>
               <Ionicons name="checkmark-circle" size={48} color="#D1D5DB" />
               <Text style={styles.emptyText}>No reminders yet</Text>
