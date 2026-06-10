@@ -5,6 +5,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import Toast from 'react-native-toast-message';
+import { isAxiosError } from 'axios';
 import { apiClient } from '../client';
 import { ENDPOINTS } from '../endpoints';
 import { offlineQueue } from '../../utils/offlineQueue';
@@ -47,18 +48,25 @@ export function useCreatePerson() {
         .post<PersonResponse>(ENDPOINTS.persons, data)
         .then((r) => r.data),
     onError: async (error: unknown, vars: PersonRequest) => {
-      const err = error as any;
-      if (!err.response || err.response.status === 0) {
-        await offlineQueue.enqueue({
+      if (isAxiosError(error) && !error.response) {
+        const enqueued = await offlineQueue.enqueue({
           method: 'POST',
           url: ENDPOINTS.persons,
           data: vars,
         });
-        Toast.show({
-          type: 'info',
-          text1: 'Saved offline',
-          text2: 'Will sync when connection returns',
-        });
+        if (enqueued) {
+          Toast.show({
+            type: 'info',
+            text1: 'Saved offline',
+            text2: 'Will sync when connection returns',
+          });
+        } else {
+          Toast.show({
+            type: 'error',
+            text1: 'Failed to save offline',
+            text2: 'Please try again',
+          });
+        }
       }
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['persons'] }),
@@ -74,18 +82,25 @@ export function useUpdatePerson(id: number) {
         .put<PersonResponse>(ENDPOINTS.person(id), data)
         .then((r) => r.data),
     onError: async (error: unknown, vars: PersonRequest) => {
-      const err = error as any;
-      if (!err.response || err.response.status === 0) {
-        await offlineQueue.enqueue({
+      if (isAxiosError(error) && !error.response) {
+        const enqueued = await offlineQueue.enqueue({
           method: 'PUT',
           url: ENDPOINTS.person(id),
           data: vars,
         });
-        Toast.show({
-          type: 'info',
-          text1: 'Saved offline',
-          text2: 'Will sync when connection returns',
-        });
+        if (enqueued) {
+          Toast.show({
+            type: 'info',
+            text1: 'Saved offline',
+            text2: 'Will sync when connection returns',
+          });
+        } else {
+          Toast.show({
+            type: 'error',
+            text1: 'Failed to save offline',
+            text2: 'Please try again',
+          });
+        }
       }
     },
     onSuccess: () => {
@@ -101,17 +116,24 @@ export function useDeletePerson() {
   return useMutation({
     mutationFn: (id: number) => apiClient.delete(ENDPOINTS.person(id)),
     onError: async (error: unknown, personId: number) => {
-      const err = error as any;
-      if (!err.response || err.response.status === 0) {
-        await offlineQueue.enqueue({
+      if (isAxiosError(error) && !error.response) {
+        const enqueued = await offlineQueue.enqueue({
           method: 'DELETE',
           url: ENDPOINTS.person(personId),
         });
-        Toast.show({
-          type: 'info',
-          text1: 'Saved offline',
-          text2: 'Will sync when connection returns',
-        });
+        if (enqueued) {
+          Toast.show({
+            type: 'info',
+            text1: 'Saved offline',
+            text2: 'Will sync when connection returns',
+          });
+        } else {
+          Toast.show({
+            type: 'error',
+            text1: 'Failed to save offline',
+            text2: 'Please try again',
+          });
+        }
       }
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['persons'] }),

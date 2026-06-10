@@ -52,7 +52,9 @@ function AppContent() {
   React.useEffect(() => {
     const unsubscribe = NetInfo.addEventListener((state) => {
       if (state.isConnected) {
-        offlineQueue.flush(apiClient);
+        offlineQueue.flush(apiClient).catch((error) => {
+          console.error('[App] Offline queue flush failed:', error);
+        });
       }
     });
 

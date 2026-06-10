@@ -5,6 +5,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import Toast from 'react-native-toast-message';
+import { isAxiosError } from 'axios';
 import { apiClient } from '../client';
 import { ENDPOINTS } from '../endpoints';
 import { offlineQueue } from '../../utils/offlineQueue';
@@ -53,18 +54,25 @@ export function useCreateReminder() {
         .post<ReminderResponse>(ENDPOINTS.reminders, data)
         .then((r) => r.data),
     onError: async (error: unknown, vars: ReminderCreateRequest) => {
-      const err = error as any;
-      if (!err.response || err.response.status === 0) {
-        await offlineQueue.enqueue({
+      if (isAxiosError(error) && !error.response) {
+        const enqueued = await offlineQueue.enqueue({
           method: 'POST',
           url: ENDPOINTS.reminders,
           data: vars,
         });
-        Toast.show({
-          type: 'info',
-          text1: 'Saved offline',
-          text2: 'Will sync when connection returns',
-        });
+        if (enqueued) {
+          Toast.show({
+            type: 'info',
+            text1: 'Saved offline',
+            text2: 'Will sync when connection returns',
+          });
+        } else {
+          Toast.show({
+            type: 'error',
+            text1: 'Failed to save offline',
+            text2: 'Please try again',
+          });
+        }
       }
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['reminders'] }),
@@ -72,37 +80,43 @@ export function useCreateReminder() {
   });
 }
 
-export function useUpdateReminder(reminderId: number) {
+export function useUpdateReminder(id: number) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: ReminderUpdateRequest) =>
       apiClient
-        .put<ReminderResponse>(ENDPOINTS.reminder(reminderId), data)
+        .put<ReminderResponse>(ENDPOINTS.reminder(id), data)
         .then((r) => r.data),
     onMutate: async (newData) => {
-      await qc.cancelQueries({ queryKey: ['reminders', reminderId] });
-      const prev = qc.getQueryData<ReminderResponse>(['reminders', reminderId]);
-      qc.setQueryData(['reminders', reminderId], (old: ReminderResponse) => ({
+      await qc.cancelQueries({ queryKey: ['reminders', id] });
+      const prev = qc.getQueryData<ReminderResponse>(['reminders', id]);
+      qc.setQueryData(['reminders', id], (old: ReminderResponse) => ({
         ...old,
         ...newData,
       }));
       return { prev };
     },
-    onError: async (_err, vars, ctx) => {
-      const err = _err as any;
-      if (!err.response || err.response.status === 0) {
-        await offlineQueue.enqueue({
+    onError: async (error: unknown, vars: ReminderUpdateRequest, ctx) => {
+      if (ctx?.prev) qc.setQueryData(['reminders', id], ctx.prev);
+      if (isAxiosError(error) && !error.response) {
+        const enqueued = await offlineQueue.enqueue({
           method: 'PUT',
-          url: ENDPOINTS.reminder(reminderId),
+          url: ENDPOINTS.reminder(id),
           data: vars,
         });
-        Toast.show({
-          type: 'info',
-          text1: 'Saved offline',
-          text2: 'Will sync when connection returns',
-        });
-      } else if (ctx?.prev) {
-        qc.setQueryData(['reminders', reminderId], ctx.prev);
+        if (enqueued) {
+          Toast.show({
+            type: 'info',
+            text1: 'Saved offline',
+            text2: 'Will sync when connection returns',
+          });
+        } else {
+          Toast.show({
+            type: 'error',
+            text1: 'Failed to save offline',
+            text2: 'Please try again',
+          });
+        }
       }
     },
     onSettled: () => {
@@ -119,6 +133,28 @@ export function useSnoozeReminder(id: number) {
       apiClient
         .post<ReminderResponse>(ENDPOINTS.reminderSnooze(id), data)
         .then((r) => r.data),
+    onError: async (error: unknown, vars: SnoozeRequest) => {
+      if (isAxiosError(error) && !error.response) {
+        const enqueued = await offlineQueue.enqueue({
+          method: 'POST',
+          url: ENDPOINTS.reminderSnooze(id),
+          data: vars,
+        });
+        if (enqueued) {
+          Toast.show({
+            type: 'info',
+            text1: 'Saved offline',
+            text2: 'Will sync when connection returns',
+          });
+        } else {
+          Toast.show({
+            type: 'error',
+            text1: 'Failed to save offline',
+            text2: 'Please try again',
+          });
+        }
+      }
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['reminders'] }),
     retry: 0,
   });
@@ -129,18 +165,25 @@ export function useDeleteReminder() {
   return useMutation({
     mutationFn: (id: number) =>
       apiClient.delete(ENDPOINTS.reminder(id)).then(() => id),
-    onError: async (error: unknown, id: number) => {
-      const err = error as any;
-      if (!err.response || err.response.status === 0) {
-        await offlineQueue.enqueue({
+    onError: async (error: unknown, reminderId: number) => {
+      if (isAxiosError(error) && !error.response) {
+        const enqueued = await offlineQueue.enqueue({
           method: 'DELETE',
-          url: ENDPOINTS.reminder(id),
+          url: ENDPOINTS.reminder(reminderId),
         });
-        Toast.show({
-          type: 'info',
-          text1: 'Saved offline',
-          text2: 'Will sync when connection returns',
-        });
+        if (enqueued) {
+          Toast.show({
+            type: 'info',
+            text1: 'Saved offline',
+            text2: 'Will sync when connection returns',
+          });
+        } else {
+          Toast.show({
+            type: 'error',
+            text1: 'Failed to save offline',
+            text2: 'Please try again',
+          });
+        }
       }
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['reminders'] }),
