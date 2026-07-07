@@ -38,6 +38,13 @@ interface Theme {
     danger: string;
     dangerLight: string;
     warning: string;
+    gray100: string;
+    gray200: string;
+    gray300: string;
+    gray400: string;
+    gray500: string;
+    gray600: string;
+    gray700: string;
   };
   navigationTheme: {
     dark: boolean;
@@ -91,6 +98,13 @@ export const theme: Theme = {
     danger: '#DC2626',
     dangerLight: '#FEE2E2',
     warning: '#F59E0B',
+    gray100: '#F3F4F6',
+    gray200: '#E5E7EB',
+    gray300: '#D1D5DB',
+    gray400: '#9CA3AF',
+    gray500: '#6B7280',
+    gray600: '#4B5563',
+    gray700: '#1F2937',
   },
 
   // React Navigation theme object
