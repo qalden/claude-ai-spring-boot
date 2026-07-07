@@ -6,12 +6,16 @@
  *    camelCase naming (primary, primaryHover) instead of web's colorPrimary convention
  * 2. React Navigation theme: Platform-specific theme object including colors
  *    for UI elements (navigation, backgrounds) that may not exist in design tokens
+ * 3. React Native Paper theme: MD3 theme with custom colors for form inputs and UI
  *
  * Keep token values in sync with frontend/src/theme/tokens.ts manually
  * (or migrate to a shared package if sync becomes painful)
  */
 
+import { MD3LightTheme as DefaultTheme } from 'react-native-paper';
+
 const PRIMARY_COLOR = '#7C3AED';
+const ACCENT_NEUTRAL = '#78716C';
 
 interface Theme {
   colors: {
@@ -23,6 +27,10 @@ interface Theme {
     accentNeutral: string;
     surface: string;
     surfaceDark: string;
+    success: string;
+    info: string;
+    danger: string;
+    warning: string;
   };
   navigationTheme: {
     dark: boolean;
@@ -65,6 +73,10 @@ export const theme: Theme = {
     accentNeutral: '#78716C',
     surface: '#FFFFFF',
     surfaceDark: '#1E1B29',
+    success: '#22C55E',
+    info: '#3B82F6',
+    danger: '#DC2626',
+    warning: '#F59E0B',
   },
 
   // React Navigation theme object
@@ -96,5 +108,18 @@ export const theme: Theme = {
         fontWeight: '700',
       },
     },
+  },
+};
+
+/**
+ * React Native Paper theme with purple primary and neutral accent colors
+ * Used for form inputs, checkboxes, and other UI components
+ */
+export const paperTheme = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    primary: PRIMARY_COLOR,           // #7C3AED - primary action color for focused inputs and checked checkboxes
+    onSurface: '#333333',            // Text color
   },
 };
