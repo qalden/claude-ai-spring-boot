@@ -165,7 +165,7 @@ export function ContactDetailScreen({
             <Text style={styles.countLabel}>Pending</Text>
           </View>
           <View style={styles.countCard}>
-            <Text style={[styles.countValue, { color: '#22C55E' }]}>
+            <Text style={[styles.countValue, { color: theme.colors.success }]}>
               {reminderCounts.completed}
             </Text>
             <Text style={styles.countLabel}>Completed</Text>
@@ -435,10 +435,10 @@ const styles = StyleSheet.create({
     minWidth: 80,
   },
   completeChip: {
-    backgroundColor: '#22C55E',
+    backgroundColor: theme.colors.success,
   },
   cancelChip: {
-    backgroundColor: '#EF4444',
+    backgroundColor: theme.colors.danger,
   },
   reopenChip: {
     backgroundColor: theme.colors.primary,
@@ -450,6 +450,6 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: 16,
-    color: '#EF4444',
+    color: theme.colors.danger,
   },
 });

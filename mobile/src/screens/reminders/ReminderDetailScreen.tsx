@@ -517,7 +517,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: 16,
-    color: '#EF4444',
+    color: theme.colors.danger,
   },
   modalOverlay: {
     flex: 1,
