@@ -113,7 +113,7 @@ export function ContactDetailScreen({
               </Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={handleDelete}>
-              <Text style={{ color: '#FF3B30', fontSize: 14, fontWeight: '600' }}>
+              <Text style={{ color: theme.colors.danger, fontSize: 14, fontWeight: '600' }}>
                 Delete
               </Text>
             </TouchableOpacity>
@@ -126,7 +126,7 @@ export function ContactDetailScreen({
   if (isPersonLoading) {
     return (
       <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color="#3B82F6" />
+        <ActivityIndicator size="large" color={theme.colors.primary} />
       </View>
     );
   }
@@ -364,7 +364,7 @@ const styles = StyleSheet.create({
   countValue: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#3B82F6',
+    color: theme.colors.primary,
     marginBottom: 4,
   },
   countLabel: {
@@ -409,7 +409,7 @@ const styles = StyleSheet.create({
     color: '#9CA3AF',
   },
   reminderChip: {
-    backgroundColor: '#3B82F6',
+    backgroundColor: theme.colors.primary,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 4,
@@ -441,7 +441,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#EF4444',
   },
   reopenChip: {
-    backgroundColor: '#3B82F6',
+    backgroundColor: theme.colors.primary,
   },
   chipText: {
     fontSize: 12,
