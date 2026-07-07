@@ -211,7 +211,7 @@ export function ReminderDetailScreen({
               </Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={handleDelete}>
-              <Text style={{ color: '#FF3B30', fontSize: 14, fontWeight: '600' }}>
+              <Text style={{ color: theme.colors.danger, fontSize: 14, fontWeight: '600' }}>
                 Delete
               </Text>
             </TouchableOpacity>
@@ -224,7 +224,7 @@ export function ReminderDetailScreen({
   if (isLoading) {
     return (
       <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color="#3B82F6" />
+        <ActivityIndicator size="large" color={theme.colors.primary} />
       </View>
     );
   }
@@ -324,7 +324,8 @@ export function ReminderDetailScreen({
                 onPress={() => handleUpdateStatus('COMPLETED')}
                 loading={updateReminderMutation.isPending}
                 disabled={updateReminderMutation.isPending}
-                style={[styles.actionButton, { backgroundColor: '#22C55E' }]}
+                style={styles.actionButton}
+                buttonColor={theme.colors.success}
                 labelStyle={{ fontSize: 14, fontWeight: '600' }}
               >
                 Mark Complete
@@ -334,7 +335,8 @@ export function ReminderDetailScreen({
                 onPress={() => setSnoozeModalVisible(true)}
                 loading={snoozeReminderMutation.isPending}
                 disabled={snoozeReminderMutation.isPending}
-                style={[styles.actionButton, { backgroundColor: '#3B82F6' }]}
+                style={styles.actionButton}
+                buttonColor={theme.colors.info}
                 labelStyle={{ fontSize: 14, fontWeight: '600' }}
               >
                 Snooze
@@ -344,7 +346,7 @@ export function ReminderDetailScreen({
                 onPress={handleCancel}
                 disabled={updateReminderMutation.isPending}
                 style={styles.actionButton}
-                labelStyle={{ fontSize: 14, fontWeight: '600', color: '#DC2626' }}
+                labelStyle={{ fontSize: 14, fontWeight: '600', color: theme.colors.danger }}
               >
                 Cancel
               </Button>
@@ -355,7 +357,8 @@ export function ReminderDetailScreen({
               mode="contained"
               onPress={handleReopen}
               disabled={updateReminderMutation.isPending}
-              style={[styles.actionButton, { backgroundColor: '#3B82F6' }]}
+              style={styles.actionButton}
+              buttonColor={theme.colors.info}
               labelStyle={{ fontSize: 14, fontWeight: '600' }}
             >
               Reopen

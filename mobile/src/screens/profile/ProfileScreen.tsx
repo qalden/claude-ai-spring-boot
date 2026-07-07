@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useAuth } from '../../auth/useAuth';
 import { getAvatarColor, getInitials } from '../../utils/avatarColor';
+import { theme } from '../../config/theme';
 
 type ProfileScreenProps = NativeStackScreenProps<any, 'Profile'>;
 
@@ -123,7 +124,7 @@ export function ProfileScreen({ navigation }: ProfileScreenProps) {
             mode="contained"
             onPress={() => setSignOutDialogVisible(true)}
             style={styles.signOutButton}
-            buttonColor="#EF4444"
+            buttonColor={theme.colors.danger}
           >
             Sign Out
           </Button>
@@ -145,7 +146,7 @@ export function ProfileScreen({ navigation }: ProfileScreenProps) {
             </Button>
             <Button
               onPress={handleSignOut}
-              textColor="#EF4444"
+              textColor={theme.colors.danger}
             >
               Sign Out
             </Button>
