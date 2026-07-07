@@ -2,15 +2,44 @@
  * Design System Theme
  *
  * Exports:
- * 1. Color tokens (matching web exactly)
- * 2. React Navigation theme object
+ * 1. Color tokens: Matches web palette values (identical hex codes) but uses
+ *    camelCase naming (primary, primaryHover) instead of web's colorPrimary convention
+ * 2. React Navigation theme: Platform-specific theme object including colors
+ *    for UI elements (navigation, backgrounds) that may not exist in design tokens
  *
- * Token names and hex values MUST match frontend/src/theme/tokens.ts
+ * Keep token values in sync with frontend/src/theme/tokens.ts manually
+ * (or migrate to a shared package if sync becomes painful)
  */
 
-export const theme = {
+const PRIMARY_COLOR = '#7C3AED';
+
+interface Theme {
   colors: {
-    primary: '#7C3AED',
+    primary: string;
+    primaryHover: string;
+    primaryDark: string;
+    primaryLight: string;
+    primarySoft: string;
+    accentNeutral: string;
+    surface: string;
+    surfaceDark: string;
+  };
+  navigationTheme: {
+    dark: boolean;
+    colors: {
+      primary: string;
+      background: string;
+      card: string;
+      text: string;
+      border: string;
+      notification: string;
+    };
+  };
+}
+
+export const theme: Theme = {
+  colors: {
+    primary: PRIMARY_COLOR,
     primaryHover: '#6D28D9',
     primaryDark: '#4C1D95',
     primaryLight: '#F5F3FF',
@@ -24,12 +53,12 @@ export const theme = {
   navigationTheme: {
     dark: false,
     colors: {
-      primary: '#7C3AED',        // Active tab tint, active link
+      primary: PRIMARY_COLOR,    // Active tab tint, active link
       background: '#FFFFFF',     // Screen background
       card: '#FFFFFF',           // Card backgrounds
       text: '#333333',           // Primary text
       border: '#E5E5E5',         // Borders
-      notification: '#7C3AED',   // Notification badge
+      notification: PRIMARY_COLOR, // Notification badge
     },
   },
 };
