@@ -56,7 +56,7 @@ export const ReminderForm: React.FC<ReminderFormProps> = ({
               id="title"
               type="text"
               className={cn(
-                'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition',
+                'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-primary focus:border-transparent outline-none transition',
                 errors.title ? 'border-red-500' : 'border-slate-300'
               )}
             />
@@ -78,7 +78,7 @@ export const ReminderForm: React.FC<ReminderFormProps> = ({
               id="description"
               rows={4}
               className={cn(
-                'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition resize-none',
+                'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-primary focus:border-transparent outline-none transition resize-none',
                 errors.description ? 'border-red-500' : 'border-slate-300'
               )}
             />
@@ -101,7 +101,7 @@ export const ReminderForm: React.FC<ReminderFormProps> = ({
                 id="remindAt"
                 type="datetime-local"
                 className={cn(
-                  'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition',
+                  'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-primary focus:border-transparent outline-none transition',
                   errors.remindAt ? 'border-red-500' : 'border-slate-300'
                 )}
               />
@@ -122,7 +122,7 @@ export const ReminderForm: React.FC<ReminderFormProps> = ({
                 {...field}
                 id="priority"
                 className={cn(
-                  'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition',
+                  'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-primary focus:border-transparent outline-none transition',
                   errors.priority ? 'border-red-500' : 'border-slate-300'
                 )}
               >
@@ -151,7 +151,7 @@ export const ReminderForm: React.FC<ReminderFormProps> = ({
               value={field.value || ''}
               onChange={(e) => field.onChange(Number(e.target.value))}
               className={cn(
-                'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition',
+                'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-primary focus:border-transparent outline-none transition',
                 errors.personId ? 'border-red-500' : 'border-slate-300'
               )}
             >
@@ -182,7 +182,7 @@ export const ReminderForm: React.FC<ReminderFormProps> = ({
                 value={field.value || ''}
                 onChange={(e) => field.onChange(e.target.value || undefined)}
                 className={cn(
-                  'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition',
+                  'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-primary focus:border-transparent outline-none transition',
                   errors.status ? 'border-red-500' : 'border-slate-300'
                 )}
               >

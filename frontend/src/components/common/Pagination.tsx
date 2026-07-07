@@ -26,7 +26,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           id="page-size"
           value={size}
           onChange={(e) => onSizeChange(Number(e.target.value))}
-          className="px-3 py-1.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+          className="px-3 py-1.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-brand-primary focus:border-transparent"
         >
           <option value={20}>20</option>
           <option value={50}>50</option>

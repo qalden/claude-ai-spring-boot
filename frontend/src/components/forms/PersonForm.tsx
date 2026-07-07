@@ -57,7 +57,7 @@ export const PersonForm: React.FC<PersonFormProps> = ({
                 id="firstName"
                 type="text"
                 className={cn(
-                  'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition',
+                  'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-primary focus:border-transparent outline-none transition',
                   errors.firstName ? 'border-red-500' : 'border-slate-300'
                 )}
               />
@@ -79,7 +79,7 @@ export const PersonForm: React.FC<PersonFormProps> = ({
                 id="lastName"
                 type="text"
                 className={cn(
-                  'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition',
+                  'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-primary focus:border-transparent outline-none transition',
                   errors.lastName ? 'border-red-500' : 'border-slate-300'
                 )}
               />
@@ -102,7 +102,7 @@ export const PersonForm: React.FC<PersonFormProps> = ({
               id="email"
               type="email"
               className={cn(
-                'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition',
+                'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-primary focus:border-transparent outline-none transition',
                 errors.email ? 'border-red-500' : 'border-slate-300'
               )}
             />
@@ -125,7 +125,7 @@ export const PersonForm: React.FC<PersonFormProps> = ({
                 id="phone"
                 type="tel"
                 className={cn(
-                  'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition',
+                  'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-primary focus:border-transparent outline-none transition',
                   errors.phone ? 'border-red-500' : 'border-slate-300'
                 )}
               />
@@ -147,7 +147,7 @@ export const PersonForm: React.FC<PersonFormProps> = ({
                 id="birthDate"
                 type="date"
                 className={cn(
-                  'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition',
+                  'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-primary focus:border-transparent outline-none transition',
                   errors.birthDate ? 'border-red-500' : 'border-slate-300'
                 )}
               />
@@ -170,7 +170,7 @@ export const PersonForm: React.FC<PersonFormProps> = ({
                 {...field}
                 id="gender"
                 className={cn(
-                  'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition',
+                  'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-primary focus:border-transparent outline-none transition',
                   errors.gender ? 'border-red-500' : 'border-slate-300'
                 )}
               >
@@ -203,7 +203,7 @@ export const PersonForm: React.FC<PersonFormProps> = ({
                   id="street"
                   type="text"
                   className={cn(
-                    'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition',
+                    'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-primary focus:border-transparent outline-none transition',
                     errors.street ? 'border-red-500' : 'border-slate-300'
                   )}
                 />
@@ -226,7 +226,7 @@ export const PersonForm: React.FC<PersonFormProps> = ({
                     id="city"
                     type="text"
                     className={cn(
-                      'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition',
+                      'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-primary focus:border-transparent outline-none transition',
                       errors.city ? 'border-red-500' : 'border-slate-300'
                     )}
                   />
@@ -248,7 +248,7 @@ export const PersonForm: React.FC<PersonFormProps> = ({
                     id="zipCode"
                     type="text"
                     className={cn(
-                      'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition',
+                      'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-primary focus:border-transparent outline-none transition',
                       errors.zipCode ? 'border-red-500' : 'border-slate-300'
                     )}
                   />
@@ -273,7 +273,7 @@ export const PersonForm: React.FC<PersonFormProps> = ({
                   placeholder="US, UK, FR..."
                   maxLength={2}
                   className={cn(
-                    'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition uppercase',
+                    'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-primary focus:border-transparent outline-none transition uppercase',
                     errors.country ? 'border-red-500' : 'border-slate-300'
                   )}
                 />
