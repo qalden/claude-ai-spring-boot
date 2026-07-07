@@ -35,6 +35,7 @@ import {
 import { mapApiError } from '../../utils/errorMapper';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { PriorityBadge } from '../../components/common/PriorityBadge';
+import { theme } from '../../config/theme';
 import type { ReminderStatus } from '../../api/types';
 
 type ReminderDetailScreenProps = NativeStackScreenProps<
@@ -205,7 +206,7 @@ export function ReminderDetailScreen({
               }
               style={{ marginRight: 16 }}
             >
-              <Text style={{ color: '#007AFF', fontSize: 14, fontWeight: '600' }}>
+              <Text style={{ color: theme.colors.primary, fontSize: 14, fontWeight: '600' }}>
                 Edit
               </Text>
             </TouchableOpacity>
@@ -545,7 +546,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   modalCloseText: {
-    color: '#007AFF',
+    color: theme.colors.primary,
     fontSize: 14,
     fontWeight: '600',
   },

@@ -17,6 +17,7 @@ import { usePerson, useDeletePerson } from '../../api/hooks/usePersons';
 import { useReminders, useUpdateReminder } from '../../api/hooks/useReminders';
 import { getAvatarColor, getInitials } from '../../utils/avatarColor';
 import { mapApiError } from '../../utils/errorMapper';
+import { theme } from '../../config/theme';
 import type { ReminderResponse, ReminderStatus } from '../../api/types';
 
 type ContactDetailScreenProps = NativeStackScreenProps<
@@ -107,7 +108,7 @@ export function ContactDetailScreen({
               }
               style={{ marginRight: 16 }}
             >
-              <Text style={{ color: '#007AFF', fontSize: 14, fontWeight: '600' }}>
+              <Text style={{ color: theme.colors.primary, fontSize: 14, fontWeight: '600' }}>
                 Edit
               </Text>
             </TouchableOpacity>
