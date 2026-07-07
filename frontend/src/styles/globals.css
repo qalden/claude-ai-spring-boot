@@ -5,11 +5,14 @@
 @tailwind utilities;
 
 :root {
-  --color-primary-50: #eef2ff;
-  --color-primary-100: #e0e7ff;
-  --color-primary-500: #6366f1;
-  --color-primary-600: #4f46e5;
-  --color-primary-700: #4338ca;
+  --color-primary: #7C3AED;
+  --color-primary-hover: #6D28D9;
+  --color-primary-dark: #4C1D95;
+  --color-primary-light: #F5F3FF;
+  --color-primary-soft: #EDE9FE;
+  --color-accent-neutral: #78716C;
+  --color-surface: #FFFFFF;
+  --color-surface-dark: #1E1B29;
 }
 
 * {
@@ -34,7 +37,7 @@ body {
 
 @layer components {
   .btn-primary {
-    @apply px-4 py-2 bg-primary-600 text-white font-medium rounded-lg hover:bg-primary-700 transition-colors;
+    @apply px-4 py-2 bg-brand-primary text-white font-medium rounded-lg hover:bg-brand-primary-hover transition-colors;
   }
 
   .btn-secondary {
@@ -42,6 +45,6 @@ body {
   }
 
   .input-base {
-    @apply w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none;
+    @apply w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-primary focus:border-transparent outline-none;
   }
 }
