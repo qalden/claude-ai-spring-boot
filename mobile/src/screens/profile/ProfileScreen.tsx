@@ -83,7 +83,7 @@ export function ProfileScreen({ navigation }: ProfileScreenProps) {
             <Ionicons
               name="notifications"
               size={24}
-              color="#3B82F6"
+              color={theme.colors.primary}
               style={styles.menuIcon}
             />
             <View style={styles.menuContent}>
@@ -104,7 +104,7 @@ export function ProfileScreen({ navigation }: ProfileScreenProps) {
             <Ionicons
               name="key"
               size={24}
-              color="#3B82F6"
+              color={theme.colors.primary}
               style={styles.menuIcon}
             />
             <View style={styles.menuContent}>
