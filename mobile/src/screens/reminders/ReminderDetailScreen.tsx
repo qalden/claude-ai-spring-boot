@@ -415,7 +415,7 @@ export function ReminderDetailScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.surface,
   },
   centerContainer: {
     flex: 1,
@@ -423,32 +423,32 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   overdueBanner: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: theme.colors.dangerLight,
     padding: 12,
     margin: 12,
     borderRadius: 8,
     borderLeftWidth: 4,
-    borderLeftColor: '#DC2626',
+    borderLeftColor: theme.colors.danger,
   },
   overdueBannerText: {
-    color: '#DC2626',
+    color: theme.colors.danger,
     fontWeight: '600',
     fontSize: 14,
   },
   header: {
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: theme.colors.border,
   },
   title: {
     fontSize: 22,
     fontWeight: '700',
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
     marginBottom: 8,
   },
   description: {
     fontSize: 14,
-    color: '#6B7280',
+    color: theme.colors.textSecondary,
   },
   badgesRow: {
     flexDirection: 'row',
@@ -460,22 +460,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: theme.colors.border,
   },
   sectionTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
     marginBottom: 12,
   },
   sectionLabel: {
     fontSize: 12,
-    color: '#6B7280',
+    color: theme.colors.textSecondary,
     marginBottom: 4,
   },
   sectionValue: {
     fontSize: 15,
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
     fontWeight: '500',
   },
   contactRow: {
@@ -491,7 +491,7 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
   largeInitials: {
-    color: '#FFFFFF',
+    color: theme.colors.surface,
     fontWeight: '700',
     fontSize: 20,
   },
@@ -501,12 +501,12 @@ const styles = StyleSheet.create({
   contactName: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
     marginBottom: 2,
   },
   contactEmail: {
     fontSize: 13,
-    color: '#6B7280',
+    color: theme.colors.textSecondary,
   },
   actionsSection: {
     padding: 16,
@@ -525,7 +525,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.surface,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     paddingBottom: 32,
@@ -537,12 +537,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: theme.colors.border,
   },
   modalTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
   },
   modalCloseButton: {
     paddingHorizontal: 12,
@@ -557,11 +557,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: theme.colors.border,
   },
   snoozeOptionText: {
     fontSize: 16,
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
     fontWeight: '500',
   },
 });

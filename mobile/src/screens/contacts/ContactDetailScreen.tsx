@@ -171,7 +171,7 @@ export function ContactDetailScreen({
             <Text style={styles.countLabel}>Completed</Text>
           </View>
           <View style={styles.countCard}>
-            <Text style={[styles.countValue, { color: '#6B7280' }]}>
+            <Text style={[styles.countValue, { color: theme.colors.textSecondary }]}>
               {reminderCounts.cancelled}
             </Text>
             <Text style={styles.countLabel}>Cancelled</Text>
@@ -298,7 +298,7 @@ function ReminderRow({ reminder, onPress }: ReminderRowProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.surface,
   },
   centerContainer: {
     flex: 1,
@@ -308,9 +308,9 @@ const styles = StyleSheet.create({
   contactCard: {
     alignItems: 'center',
     padding: 24,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: theme.colors.surfaceLight,
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
+    borderBottomColor: theme.colors.border,
   },
   largeAvatar: {
     width: 80,
@@ -321,24 +321,24 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   largeInitials: {
-    color: '#FFFFFF',
+    color: theme.colors.surface,
     fontWeight: '700',
     fontSize: 28,
   },
   fullName: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
     marginBottom: 4,
   },
   email: {
     fontSize: 14,
-    color: '#6B7280',
+    color: theme.colors.textSecondary,
     marginBottom: 4,
   },
   phone: {
     fontSize: 14,
-    color: '#6B7280',
+    color: theme.colors.textSecondary,
   },
   section: {
     padding: 16,
@@ -346,7 +346,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
     marginBottom: 12,
   },
   reminderCounts: {
@@ -356,7 +356,7 @@ const styles = StyleSheet.create({
   },
   countCard: {
     flex: 1,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: theme.colors.surfaceLight,
     padding: 12,
     borderRadius: 8,
     alignItems: 'center',
@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
   },
   countLabel: {
     fontSize: 12,
-    color: '#6B7280',
+    color: theme.colors.textSecondary,
   },
   pendingRemindersContainer: {
     marginTop: 8,
@@ -377,7 +377,7 @@ const styles = StyleSheet.create({
   pendingTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
     marginBottom: 8,
   },
   reminderRowContainer: {
@@ -386,7 +386,7 @@ const styles = StyleSheet.create({
   reminderRow: {
     flexDirection: 'row',
     padding: 12,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: theme.colors.surfaceLight,
     borderRadius: 8,
     alignItems: 'center',
   },
@@ -396,17 +396,17 @@ const styles = StyleSheet.create({
   reminderTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
     marginBottom: 2,
   },
   reminderDescription: {
     fontSize: 12,
-    color: '#6B7280',
+    color: theme.colors.textSecondary,
     marginBottom: 2,
   },
   reminderTime: {
     fontSize: 11,
-    color: '#9CA3AF',
+    color: theme.colors.textTertiary,
   },
   reminderChip: {
     backgroundColor: theme.colors.primary,
@@ -418,7 +418,7 @@ const styles = StyleSheet.create({
   reminderChipText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: theme.colors.surface,
   },
   actionChips: {
     flexDirection: 'row',
@@ -446,7 +446,7 @@ const styles = StyleSheet.create({
   chipText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: theme.colors.surface,
   },
   errorText: {
     fontSize: 16,
