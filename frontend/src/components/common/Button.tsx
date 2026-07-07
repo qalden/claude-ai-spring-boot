@@ -12,10 +12,10 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantStyles: Record<ButtonVariant, string> = {
-  primary: 'bg-primary-600 text-white hover:bg-primary-700 focus:ring-primary-500',
+  primary: 'bg-brand-primary text-white hover:bg-brand-primary-hover focus:ring-brand-primary',
   secondary: 'bg-slate-200 text-slate-900 hover:bg-slate-300 focus:ring-slate-500',
   danger: 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500',
-  outline: 'border border-slate-300 text-slate-900 hover:bg-slate-50 focus:ring-primary-500',
+  outline: 'border border-slate-300 text-slate-900 hover:bg-slate-50 focus:ring-brand-primary',
 };
 
 const sizeStyles: Record<ButtonSize, string> = {
