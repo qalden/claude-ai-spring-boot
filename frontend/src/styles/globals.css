@@ -5,6 +5,15 @@
 @tailwind utilities;
 
 :root {
+  /* Design System Colors
+   *
+   * These CSS custom properties mirror the design tokens (colorPrimary, etc)
+   * and are mapped to Tailwind brand colors (brand-primary, etc) via tailwind.config.js
+   *
+   * Use CSS variables for direct CSS/JS styling contexts.
+   * Use Tailwind classes (bg-brand-primary, text-brand-primary, etc) in templates.
+   * Both reference the same color values from src/theme/tokens.ts
+   */
   --color-primary: #7C3AED;
   --color-primary-hover: #6D28D9;
   --color-primary-dark: #4C1D95;
