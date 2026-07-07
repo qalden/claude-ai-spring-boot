@@ -18,6 +18,7 @@ import {
 } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
+import { theme } from '../../config/theme';
 import type {
   ReminderCreateRequest,
   ReminderUpdateRequest,
@@ -176,6 +177,8 @@ export function ReminderForm({
                 editable={!isLoading}
                 mode="outlined"
                 style={styles.input}
+                outlineColor={theme.colors.accentNeutral}
+                activeOutlineColor={theme.colors.primary}
               />
               {errors.title && (
                 <Text style={styles.errorText}>{errors.title.message}</Text>
@@ -199,6 +202,8 @@ export function ReminderForm({
                 multiline
                 numberOfLines={4}
                 style={styles.input}
+                outlineColor={theme.colors.accentNeutral}
+                activeOutlineColor={theme.colors.primary}
               />
               {errors.description && (
                 <Text style={styles.errorText}>
@@ -223,6 +228,8 @@ export function ReminderForm({
                 mode="outlined"
                 placeholder="2024-12-31T23:59:00"
                 style={styles.input}
+                outlineColor={theme.colors.accentNeutral}
+                activeOutlineColor={theme.colors.primary}
               />
               {errors.remindAt && (
                 <Text style={styles.errorText}>{errors.remindAt.message}</Text>
@@ -244,6 +251,8 @@ export function ReminderForm({
                 editable={!isLoading}
                 mode="outlined"
                 style={styles.input}
+                outlineColor={theme.colors.accentNeutral}
+                activeOutlineColor={theme.colors.primary}
               />
               {errors.priority && (
                 <Text style={styles.errorText}>{errors.priority.message}</Text>
@@ -264,6 +273,8 @@ export function ReminderForm({
             editable={!isLoading}
             mode="outlined"
             style={styles.input}
+            outlineColor={theme.colors.accentNeutral}
+            activeOutlineColor={theme.colors.primary}
           />
         </View>
 
@@ -359,7 +370,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   personOptionSelected: {
-    backgroundColor: '#F0F9FF',
+    backgroundColor: theme.colors.primarySoft,
   },
   personName: {
     fontSize: 14,

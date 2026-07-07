@@ -16,6 +16,7 @@ import {
 } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
+import { theme } from '../../config/theme';
 import type { PersonRequest } from '../../api/types';
 
 const personSchema = z.object({
@@ -124,6 +125,8 @@ export function PersonForm({
                 editable={!isLoading}
                 mode="outlined"
                 style={styles.input}
+                outlineColor={theme.colors.accentNeutral}
+                activeOutlineColor={theme.colors.primary}
               />
               {errors.firstName && (
                 <Text style={styles.errorText}>{errors.firstName.message}</Text>
@@ -145,6 +148,8 @@ export function PersonForm({
                 editable={!isLoading}
                 mode="outlined"
                 style={styles.input}
+                outlineColor={theme.colors.accentNeutral}
+                activeOutlineColor={theme.colors.primary}
               />
               {errors.lastName && (
                 <Text style={styles.errorText}>{errors.lastName.message}</Text>
@@ -167,6 +172,8 @@ export function PersonForm({
                 keyboardType="email-address"
                 mode="outlined"
                 style={styles.input}
+                outlineColor={theme.colors.accentNeutral}
+                activeOutlineColor={theme.colors.primary}
               />
               {errors.email && (
                 <Text style={styles.errorText}>{errors.email.message}</Text>
@@ -192,6 +199,8 @@ export function PersonForm({
                 keyboardType="phone-pad"
                 mode="outlined"
                 style={styles.input}
+                outlineColor={theme.colors.accentNeutral}
+                activeOutlineColor={theme.colors.primary}
               />
               {errors.phone && (
                 <Text style={styles.errorText}>{errors.phone.message}</Text>
@@ -213,6 +222,8 @@ export function PersonForm({
                 editable={!isLoading}
                 mode="outlined"
                 style={styles.input}
+                outlineColor={theme.colors.accentNeutral}
+                activeOutlineColor={theme.colors.primary}
               />
               {errors.birthDate && (
                 <Text style={styles.errorText}>{errors.birthDate.message}</Text>
@@ -234,6 +245,8 @@ export function PersonForm({
                 editable={!isLoading}
                 mode="outlined"
                 style={styles.input}
+                outlineColor={theme.colors.accentNeutral}
+                activeOutlineColor={theme.colors.primary}
               />
               {errors.gender && (
                 <Text style={styles.errorText}>{errors.gender.message}</Text>
@@ -258,6 +271,8 @@ export function PersonForm({
                 editable={!isLoading}
                 mode="outlined"
                 style={styles.input}
+                outlineColor={theme.colors.accentNeutral}
+                activeOutlineColor={theme.colors.primary}
               />
               {errors.street && (
                 <Text style={styles.errorText}>{errors.street.message}</Text>
@@ -279,6 +294,8 @@ export function PersonForm({
                 editable={!isLoading}
                 mode="outlined"
                 style={styles.input}
+                outlineColor={theme.colors.accentNeutral}
+                activeOutlineColor={theme.colors.primary}
               />
               {errors.city && (
                 <Text style={styles.errorText}>{errors.city.message}</Text>
@@ -300,6 +317,8 @@ export function PersonForm({
                 editable={!isLoading}
                 mode="outlined"
                 style={styles.input}
+                outlineColor={theme.colors.accentNeutral}
+                activeOutlineColor={theme.colors.primary}
               />
               {errors.country && (
                 <Text style={styles.errorText}>{errors.country.message}</Text>
@@ -322,6 +341,8 @@ export function PersonForm({
                 keyboardType="numeric"
                 mode="outlined"
                 style={styles.input}
+                outlineColor={theme.colors.accentNeutral}
+                activeOutlineColor={theme.colors.primary}
               />
               {errors.zipCode && (
                 <Text style={styles.errorText}>{errors.zipCode.message}</Text>
