@@ -160,7 +160,7 @@ export function ProfileScreen({ navigation }: ProfileScreenProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.surface,
   },
   centerContainer: {
     flex: 1,
@@ -184,14 +184,14 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   initials: {
-    color: '#FFFFFF',
+    color: theme.colors.surface,
     fontWeight: '700',
     fontSize: 32,
   },
   username: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
   },
   section: {
     paddingHorizontal: 16,
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#6B7280',
+    color: theme.colors.textSecondary,
     textTransform: 'uppercase',
     marginBottom: 12,
     letterSpacing: 0.5,
@@ -208,16 +208,16 @@ const styles = StyleSheet.create({
   infoRow: {
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: theme.colors.gray100,
   },
   label: {
     fontSize: 12,
-    color: '#6B7280',
+    color: theme.colors.textSecondary,
     marginBottom: 4,
   },
   value: {
     fontSize: 15,
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
     fontWeight: '500',
   },
   menuItem: {
@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 12,
     marginBottom: 8,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: theme.colors.surfaceLight,
     borderRadius: 8,
   },
   menuIcon: {
@@ -238,12 +238,12 @@ const styles = StyleSheet.create({
   menuLabel: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
     marginBottom: 2,
   },
   menuDesc: {
     fontSize: 13,
-    color: '#9CA3AF',
+    color: theme.colors.textTertiary,
   },
   signOutButton: {
     marginTop: 8,
