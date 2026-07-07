@@ -75,7 +75,7 @@ export const ReminderListPage: React.FC = () => {
                 setStatusFilter(e.target.value);
                 setPage(0);
               }}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-brand-primary focus:border-transparent"
             >
               <option value="">All statuses</option>
               <option value="PENDING">Pending</option>
@@ -95,7 +95,7 @@ export const ReminderListPage: React.FC = () => {
                 setPersonIdFilter(e.target.value ? Number(e.target.value) : undefined);
                 setPage(0);
               }}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-brand-primary focus:border-transparent"
             >
               <option value="">All contacts</option>
               {personsData?.content?.map((person) => (
