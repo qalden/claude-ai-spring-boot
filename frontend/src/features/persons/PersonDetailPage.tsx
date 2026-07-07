@@ -85,7 +85,7 @@ export const PersonDetailPage: React.FC = () => {
             onClick={() => setTab('overview')}
             className={`px-4 py-2 font-medium border-b-2 transition ${
               tab === 'overview'
-                ? 'border-primary-600 text-primary-600'
+                ? 'border-brand-primary text-brand-primary'
                 : 'border-transparent text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -95,7 +95,7 @@ export const PersonDetailPage: React.FC = () => {
             onClick={() => setTab('reminders')}
             className={`px-4 py-2 font-medium border-b-2 transition ${
               tab === 'reminders'
-                ? 'border-primary-600 text-primary-600'
+                ? 'border-brand-primary text-brand-primary'
                 : 'border-transparent text-slate-600 hover:text-slate-900'
             }`}
           >

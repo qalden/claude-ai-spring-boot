@@ -16,7 +16,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({ title, breadcrumbs, acti
             {breadcrumbs.map((crumb, i) => (
               <div key={i} className="flex items-center gap-2">
                 {crumb.href ? (
-                  <Link to={crumb.href} className="text-primary-600 hover:text-primary-700">
+                  <Link to={crumb.href} className="text-brand-primary hover:text-brand-primary-hover">
                     {crumb.label}
                   </Link>
                 ) : (

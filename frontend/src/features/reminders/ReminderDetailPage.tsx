@@ -122,7 +122,7 @@ export const ReminderDetailPage: React.FC = () => {
                 <p className="mt-2 text-slate-900">
                   <button
                     onClick={() => navigate(`/persons/${reminder.person.id}`)}
-                    className="text-primary-600 hover:text-primary-700 font-medium"
+                    className="text-brand-primary hover:text-brand-primary-hover font-medium"
                   >
                     {reminder.person.firstName} {reminder.person.lastName}
                   </button>
