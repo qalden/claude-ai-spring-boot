@@ -93,7 +93,7 @@ export function ProfileScreen({ navigation }: ProfileScreenProps) {
             <Ionicons
               name="chevron-forward"
               size={24}
-              color="#D1D5DB"
+              color={theme.colors.neutral}
             />
           </TouchableOpacity>
 
@@ -114,7 +114,7 @@ export function ProfileScreen({ navigation }: ProfileScreenProps) {
             <Ionicons
               name="chevron-forward"
               size={24}
-              color="#D1D5DB"
+              color={theme.colors.neutral}
             />
           </TouchableOpacity>
         </View>

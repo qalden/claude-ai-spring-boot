@@ -27,9 +27,16 @@ interface Theme {
     accentNeutral: string;
     surface: string;
     surfaceDark: string;
+    surfaceLight: string;
+    textPrimary: string;
+    textSecondary: string;
+    textTertiary: string;
+    border: string;
+    neutral: string;
     success: string;
     info: string;
     danger: string;
+    dangerLight: string;
     warning: string;
   };
   navigationTheme: {
@@ -73,9 +80,16 @@ export const theme: Theme = {
     accentNeutral: '#78716C',
     surface: '#FFFFFF',
     surfaceDark: '#1E1B29',
+    surfaceLight: '#F9FAFB',
+    textPrimary: '#1F2937',
+    textSecondary: '#6B7280',
+    textTertiary: '#9CA3AF',
+    border: '#E5E7EB',
+    neutral: '#D1D5DB',
     success: '#22C55E',
     info: '#3B82F6',
     danger: '#DC2626',
+    dangerLight: '#FEE2E2',
     warning: '#F59E0B',
   },
 
