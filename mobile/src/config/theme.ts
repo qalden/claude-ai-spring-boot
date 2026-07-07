@@ -34,6 +34,24 @@ interface Theme {
       border: string;
       notification: string;
     };
+    fonts: {
+      regular: {
+        fontFamily: string;
+        fontWeight: '400' | '500' | '600' | '700';
+      };
+      medium: {
+        fontFamily: string;
+        fontWeight: '400' | '500' | '600' | '700';
+      };
+      bold: {
+        fontFamily: string;
+        fontWeight: '400' | '500' | '600' | '700';
+      };
+      heavy: {
+        fontFamily: string;
+        fontWeight: '400' | '500' | '600' | '700';
+      };
+    };
   };
 }
 
@@ -59,6 +77,24 @@ export const theme: Theme = {
       text: '#333333',           // Primary text
       border: '#E5E5E5',         // Borders
       notification: PRIMARY_COLOR, // Notification badge
+    },
+    fonts: {
+      regular: {
+        fontFamily: 'System',
+        fontWeight: '400',
+      },
+      medium: {
+        fontFamily: 'System',
+        fontWeight: '500',
+      },
+      bold: {
+        fontFamily: 'System',
+        fontWeight: '600',
+      },
+      heavy: {
+        fontFamily: 'System',
+        fontWeight: '700',
+      },
     },
   },
 };

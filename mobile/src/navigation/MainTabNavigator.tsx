@@ -6,6 +6,7 @@ import { ContactsNavigator } from './ContactsNavigator';
 import { RemindersNavigator } from './RemindersNavigator';
 import { DashboardScreen } from '../screens/dashboard/DashboardScreen';
 import { ProfileNavigator } from './ProfileNavigator';
+import { theme } from '../config/theme';
 
 const Tab = createBottomTabNavigator();
 
@@ -13,6 +14,8 @@ export function MainTabNavigator() {
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
+        tabBarActiveTintColor: theme.colors.primary,
+        tabBarInactiveTintColor: theme.colors.accentNeutral,
         tabBarIcon: ({ focused, color, size }) => {
           const icons: Record<string, string> = {
             Contacts: focused ? 'people' : 'people-outline',
