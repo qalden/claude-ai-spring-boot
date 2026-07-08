@@ -35,6 +35,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@react-native/jest-preset": "^0.85.3",
     "@types/jest": "^29.5.14",
     "@types/node": "^25.9.2",
     "@types/react": "~19.2.2",
