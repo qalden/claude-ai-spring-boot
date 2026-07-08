@@ -4,6 +4,7 @@ import { Button } from 'react-native-paper';
 // @ts-ignore
 import { Ionicons } from '@expo/vector-icons';
 import type { PersonBatchResult } from '../../api/types';
+import { theme } from '../../config/theme';
 
 interface Props {
   result: PersonBatchResult;
@@ -25,7 +26,7 @@ export function ResultSummary({
         <Ionicons
           name="checkmark-circle"
           size={64}
-          color="#22C55E"
+          color={theme.colors.success}
         />
         <Text style={styles.title}>Import Complete</Text>
       </View>
@@ -72,7 +73,7 @@ export function ResultSummary({
                 <Ionicons
                   name="duplicate"
                   size={16}
-                  color="#F59E0B"
+                  color={theme.colors.warning}
                   style={styles.listIcon}
                 />
                 <Text style={styles.listText}>{item.email}</Text>
@@ -94,7 +95,7 @@ export function ResultSummary({
                 <Ionicons
                   name="close-circle"
                   size={16}
-                  color="#DC2626"
+                  color={theme.colors.danger}
                   style={styles.listIcon}
                 />
                 <View style={styles.errorContent}>
@@ -140,7 +141,7 @@ export function ResultSummary({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.surface,
   },
   header: {
     alignItems: 'center',
@@ -149,7 +150,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: '700',
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
     marginTop: 12,
   },
   countGrid: {
@@ -159,7 +160,7 @@ const styles = StyleSheet.create({
   },
   countItem: {
     flex: 1,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: theme.colors.surfaceLight,
     borderRadius: 8,
     padding: 16,
     marginHorizontal: 6,
@@ -168,17 +169,17 @@ const styles = StyleSheet.create({
   countNumber: {
     fontSize: 28,
     fontWeight: '700',
-    color: '#22C55E',
+    color: theme.colors.success,
   },
   warningNumber: {
-    color: '#F59E0B',
+    color: theme.colors.warning,
   },
   errorNumber: {
-    color: '#DC2626',
+    color: theme.colors.danger,
   },
   countLabel: {
     fontSize: 12,
-    color: '#6B7280',
+    color: theme.colors.textSecondary,
     marginTop: 4,
   },
   section: {
@@ -188,7 +189,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
     marginBottom: 12,
   },
   listItem: {
@@ -196,23 +197,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: theme.colors.gray100,
   },
   listIcon: {
     marginRight: 10,
   },
   listText: {
     fontSize: 13,
-    color: '#4B5563',
+    color: theme.colors.gray600,
     flex: 1,
   },
   errorItem: {
     flexDirection: 'row',
     paddingVertical: 12,
     paddingHorizontal: 10,
-    backgroundColor: '#FEF2F2',
+    backgroundColor: theme.colors.dangerLight,
     borderLeftWidth: 3,
-    borderLeftColor: '#DC2626',
+    borderLeftColor: theme.colors.danger,
     marginBottom: 8,
     borderRadius: 4,
   },
@@ -223,11 +224,11 @@ const styles = StyleSheet.create({
   errorTitle: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#DC2626',
+    color: theme.colors.danger,
   },
   errorDetail: {
     fontSize: 12,
-    color: '#991B1B',
+    color: theme.colors.dangerDark,
     marginTop: 2,
   },
   buttons: {

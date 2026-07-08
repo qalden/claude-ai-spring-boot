@@ -6,6 +6,7 @@ import { PersonForm } from '../../components/forms/PersonForm';
 import { usePerson, useUpdatePerson } from '../../api/hooks/usePersons';
 import { mapApiError } from '../../utils/errorMapper';
 import type { PersonRequest } from '../../api/types';
+import { theme } from '../../config/theme';
 
 type ContactEditScreenProps = NativeStackScreenProps<any, 'ContactEdit'>;
 
@@ -40,7 +41,7 @@ export function ContactEditScreen({
     return (
       <View style={styles.container}>
         <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color="#3B82F6" />
+          <ActivityIndicator size="large" color={theme.colors.primary} />
         </View>
       </View>
     );
@@ -62,7 +63,7 @@ export function ContactEditScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.surface,
   },
   centerContainer: {
     flex: 1,

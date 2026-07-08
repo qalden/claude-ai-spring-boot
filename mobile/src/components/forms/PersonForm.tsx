@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginTop: 16,
     marginBottom: 12,
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
   },
   inputContainer: {
     marginBottom: 12,
@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: 12,
-    color: '#EF4444',
+    color: theme.colors.danger,
     marginTop: 4,
   },
   submitButton: {

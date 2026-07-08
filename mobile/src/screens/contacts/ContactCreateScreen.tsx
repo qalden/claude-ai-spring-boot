@@ -6,6 +6,7 @@ import { PersonForm } from '../../components/forms/PersonForm';
 import { useCreatePerson } from '../../api/hooks/usePersons';
 import { mapApiError } from '../../utils/errorMapper';
 import type { PersonRequest } from '../../api/types';
+import { theme } from '../../config/theme';
 
 type ContactCreateScreenProps = NativeStackScreenProps<
   any,
@@ -48,6 +49,6 @@ export function ContactCreateScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.surface,
   },
 });

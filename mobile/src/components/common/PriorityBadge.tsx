@@ -1,14 +1,15 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { ReminderPriority } from '../../api/types';
+import { theme } from '../../config/theme';
 
 const PRIORITY_COLORS: Record<
   ReminderPriority,
   { bg: string; text: string }
 > = {
-  LOW: { bg: '#F3F4F6', text: '#6B7280' },
-  MEDIUM: { bg: '#FEF3C7', text: '#D97706' },
-  HIGH: { bg: '#FEE2E2', text: '#DC2626' },
+  LOW: { bg: theme.colors.gray100, text: theme.colors.textSecondary },
+  MEDIUM: { bg: theme.colors.warningSoft, text: theme.colors.warningDark },
+  HIGH: { bg: theme.colors.dangerLight, text: theme.colors.danger },
 };
 
 export function PriorityBadge({ priority }: { priority: ReminderPriority }) {

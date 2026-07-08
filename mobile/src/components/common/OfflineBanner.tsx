@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
+import { theme } from '../../config/theme';
 
 export function OfflineBanner() {
   const [isOffline, setIsOffline] = useState(false);
@@ -21,6 +22,6 @@ export function OfflineBanner() {
 }
 
 const styles = StyleSheet.create({
-  banner: { backgroundColor: '#F59E0B', padding: 8, alignItems: 'center' },
-  text: { color: '#FFF', fontWeight: '600' },
+  banner: { backgroundColor: theme.colors.warning, padding: 8, alignItems: 'center' },
+  text: { color: theme.colors.surface, fontWeight: '600' },
 });

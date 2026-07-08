@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     marginBottom: 8,
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
   },
   inputContainer: {
     marginBottom: 12,
@@ -349,7 +349,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: 12,
-    color: '#EF4444',
+    color: theme.colors.danger,
     marginTop: 4,
   },
   submitButton: {
@@ -359,13 +359,13 @@ const styles = StyleSheet.create({
   },
   personList: {
     borderWidth: 1,
-    borderColor: '#D1D5DB',
+    borderColor: theme.colors.neutral,
     borderRadius: 8,
     marginVertical: 8,
   },
   personOption: {
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
+    borderBottomColor: theme.colors.border,
     paddingVertical: 12,
     paddingHorizontal: 12,
   },
@@ -375,16 +375,16 @@ const styles = StyleSheet.create({
   personName: {
     fontSize: 14,
     fontWeight: '500',
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
     marginBottom: 4,
   },
   personEmail: {
     fontSize: 12,
-    color: '#6B7280',
+    color: theme.colors.textSecondary,
   },
   emptyText: {
     fontSize: 14,
-    color: '#6B7280',
+    color: theme.colors.textSecondary,
     marginVertical: 16,
     textAlign: 'center',
   },

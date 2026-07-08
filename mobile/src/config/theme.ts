@@ -34,10 +34,19 @@ interface Theme {
     border: string;
     neutral: string;
     success: string;
+    successLight: string;
+    successDark: string;
     info: string;
+    infoLight: string;
+    infoDark: string;
     danger: string;
     dangerLight: string;
+    dangerSoft: string;
+    dangerDark: string;
     warning: string;
+    warningLight: string;
+    warningSoft: string;
+    warningDark: string;
     gray100: string;
     gray200: string;
     gray300: string;
@@ -94,10 +103,19 @@ export const theme: Theme = {
     border: '#E5E7EB',
     neutral: '#D1D5DB',
     success: '#22C55E',
+    successLight: '#D1FAE5',
+    successDark: '#059669',
     info: '#3B82F6',
+    infoLight: '#DBEAFE',
+    infoDark: '#1D4ED8',
     danger: '#DC2626',
     dangerLight: '#FEE2E2',
+    dangerSoft: '#FECACA',
+    dangerDark: '#991B1B',
     warning: '#F59E0B',
+    warningLight: '#FFFBEB',
+    warningSoft: '#FEF3C7',
+    warningDark: '#92400E',
     gray100: '#F3F4F6',
     gray200: '#E5E7EB',
     gray300: '#D1D5DB',

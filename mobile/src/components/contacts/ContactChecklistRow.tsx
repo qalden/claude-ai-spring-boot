@@ -5,6 +5,7 @@ import { Checkbox } from 'react-native-paper';
 import { Ionicons } from '@expo/vector-icons';
 import { getAvatarColor, getInitials } from '../../utils/avatarColor';
 import type { MappedContact } from '../../contacts-import/map';
+import { theme } from '../../config/theme';
 
 interface Props {
   contact: MappedContact;
@@ -26,12 +27,12 @@ export function ContactChecklistRow({
   );
 
   const backgroundColor = contact.hasEmail
-    ? '#FFFFFF'
-    : '#FEF2F2';
+    ? theme.colors.surface
+    : theme.colors.dangerLight;
 
   const borderColor = contact.hasEmail
-    ? '#F3F4F6'
-    : '#FECACA';
+    ? theme.colors.gray100
+    : theme.colors.dangerSoft;
 
   return (
     <TouchableOpacity
@@ -65,7 +66,7 @@ export function ContactChecklistRow({
             <Ionicons
               name="warning"
               size={14}
-              color="#DC2626"
+              color={theme.colors.danger}
               style={styles.warningIcon}
             />
             <Text style={styles.noEmail}>No email provided</Text>
@@ -92,7 +93,7 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   initials: {
-    color: '#FFFFFF',
+    color: theme.colors.surface,
     fontWeight: '700',
     fontSize: 14,
   },
@@ -103,12 +104,12 @@ const styles = StyleSheet.create({
   name: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
     marginBottom: 2,
   },
   email: {
     fontSize: 13,
-    color: '#6B7280',
+    color: theme.colors.textSecondary,
   },
   noEmailContainer: {
     flexDirection: 'row',
@@ -119,7 +120,7 @@ const styles = StyleSheet.create({
   },
   noEmail: {
     fontSize: 13,
-    color: '#DC2626',
+    color: theme.colors.danger,
     fontWeight: '500',
   },
 });

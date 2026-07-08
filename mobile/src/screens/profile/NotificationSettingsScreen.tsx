@@ -10,6 +10,7 @@ import { Button, Snackbar, SegmentedButtons } from 'react-native-paper';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useNotificationPrefs, useUpdateNotificationPrefs } from '../../api/hooks/useNotificationPrefs';
 import type { NotificationPreference } from '../../api/types';
+import { theme } from '../../config/theme';
 
 type NotificationSettingsScreenProps = NativeStackScreenProps<
   any,
@@ -59,7 +60,7 @@ export function NotificationSettingsScreen({
   if (isLoading) {
     return (
       <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color="#3B82F6" />
+        <ActivityIndicator size="large" color={theme.colors.primary} />
       </View>
     );
   }
@@ -153,7 +154,7 @@ export function NotificationSettingsScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.surface,
   },
   centerContainer: {
     flex: 1,
@@ -172,7 +173,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#6B7280',
+    color: theme.colors.textSecondary,
     marginBottom: 12,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -184,9 +185,9 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   snackbar: {
-    backgroundColor: '#10B981',
+    backgroundColor: theme.colors.success,
   },
   snackbarError: {
-    backgroundColor: '#EF4444',
+    backgroundColor: theme.colors.danger,
   },
 });

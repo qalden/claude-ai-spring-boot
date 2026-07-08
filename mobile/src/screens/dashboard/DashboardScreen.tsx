@@ -17,6 +17,7 @@ import { usePersons } from '../../api/hooks/usePersons';
 import { formatRemindAt } from '../../utils/datetime';
 import { PriorityBadge } from '../../components/common/PriorityBadge';
 import type { ReminderResponse } from '../../api/types';
+import { theme } from '../../config/theme';
 
 type DashboardScreenProps = NativeStackScreenProps<any, 'Dashboard'>;
 
@@ -104,7 +105,7 @@ export function DashboardScreen({ navigation }: DashboardScreenProps) {
   if (remindersLoading || personsLoading) {
     return (
       <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color="#3B82F6" />
+        <ActivityIndicator size="large" color={theme.colors.primary} />
       </View>
     );
   }
@@ -148,7 +149,7 @@ export function DashboardScreen({ navigation }: DashboardScreenProps) {
         ListEmptyComponent={
           recentReminders.length === 0 && !remindersLoading ? (
             <View style={styles.emptyReminders}>
-              <Ionicons name="checkmark-circle" size={48} color="#D1D5DB" />
+              <Ionicons name="checkmark-circle" size={48} color={theme.colors.neutral} />
               <Text style={styles.emptyText}>No reminders yet</Text>
             </View>
           ) : null
@@ -189,7 +190,7 @@ export function DashboardScreen({ navigation }: DashboardScreenProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.surface,
   },
   centerContainer: {
     flex: 1,
@@ -211,7 +212,7 @@ const styles = StyleSheet.create({
   statBox: {
     flex: 1,
     marginHorizontal: 6,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: theme.colors.gray100,
     padding: 16,
     borderRadius: 12,
     alignItems: 'center',
@@ -220,12 +221,12 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 28,
     fontWeight: '700',
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
     marginBottom: 4,
   },
   statLabel: {
     fontSize: 12,
-    color: '#6B7280',
+    color: theme.colors.textSecondary,
     textAlign: 'center',
   },
   section: {
@@ -234,13 +235,13 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
   },
   reminderRow: {
     flexDirection: 'row',
     padding: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: theme.colors.gray100,
     alignItems: 'center',
     justifyContent: 'space-between',
   },
@@ -251,17 +252,17 @@ const styles = StyleSheet.create({
   reminderTitle: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
     marginBottom: 4,
   },
   reminderTime: {
     fontSize: 13,
-    color: '#6B7280',
+    color: theme.colors.textSecondary,
     marginBottom: 2,
   },
   reminderPerson: {
     fontSize: 12,
-    color: '#9CA3AF',
+    color: theme.colors.textTertiary,
   },
   reminderRight: {
     justifyContent: 'center',
@@ -274,7 +275,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 14,
-    color: '#9CA3AF',
+    color: theme.colors.textTertiary,
     marginTop: 8,
   },
   actions: {

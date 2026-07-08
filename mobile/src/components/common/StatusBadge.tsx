@@ -1,14 +1,15 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { ReminderStatus } from '../../api/types';
+import { theme } from '../../config/theme';
 
 const STATUS_COLORS: Record<
   ReminderStatus,
   { bg: string; text: string }
 > = {
-  PENDING: { bg: '#DBEAFE', text: '#1D4ED8' },
-  COMPLETED: { bg: '#DCFCE7', text: '#15803D' },
-  CANCELLED: { bg: '#F3F4F6', text: '#6B7280' },
+  PENDING: { bg: theme.colors.infoLight, text: theme.colors.infoDark },
+  COMPLETED: { bg: theme.colors.successLight, text: theme.colors.successDark },
+  CANCELLED: { bg: theme.colors.gray100, text: theme.colors.textSecondary },
 };
 
 export function StatusBadge({ status }: { status: ReminderStatus }) {

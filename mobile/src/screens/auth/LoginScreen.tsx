@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { Button } from 'react-native-paper';
 import { useAuth } from '../../auth/useAuth';
+import { theme } from '../../config/theme';
 
 export function LoginScreen() {
   const { signIn } = useAuth();
@@ -51,14 +52,14 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   title: { fontSize: 28, fontWeight: '700', marginBottom: 8 },
-  subtitle: { fontSize: 16, color: '#666', marginBottom: 32 },
+  subtitle: { fontSize: 16, color: theme.colors.textSecondary, marginBottom: 32 },
   button: { width: '100%', marginTop: 16 },
   errorCard: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: theme.colors.dangerLight,
     borderRadius: 8,
     padding: 12,
     marginBottom: 16,
     width: '100%',
   },
-  errorText: { color: '#DC2626' },
+  errorText: { color: theme.colors.danger },
 });

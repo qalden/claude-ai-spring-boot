@@ -19,6 +19,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useApiKeys, useCreateApiKey, useRevokeApiKey } from '../../api/hooks/useApiKeys';
 import { formatRelative } from '../../utils/datetime';
 import type { ApiKeyResponse } from '../../api/types';
+import { theme } from '../../config/theme';
 
 type ApiKeysScreenProps = NativeStackScreenProps<any, 'ApiKeys'>;
 
@@ -107,7 +108,7 @@ export function ApiKeysScreen({}: ApiKeysScreenProps) {
           handleRevokeKey(itemId);
         }}
       >
-        <Ionicons name="trash" size={24} color="#FFFFFF" />
+        <Ionicons name="trash" size={24} color={theme.colors.surface} />
       </TouchableOpacity>
     );
   };
@@ -171,7 +172,7 @@ export function ApiKeysScreen({}: ApiKeysScreenProps) {
   if (isLoading) {
     return (
       <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color="#3B82F6" />
+        <ActivityIndicator size="large" color={theme.colors.primary} />
       </View>
     );
   }
@@ -185,7 +186,7 @@ export function ApiKeysScreen({}: ApiKeysScreenProps) {
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Ionicons name="key" size={48} color="#D1D5DB" />
+            <Ionicons name="key" size={48} color={theme.colors.neutral} />
             <Text style={styles.emptyTitle}>No API Keys</Text>
             <Text style={styles.emptyDesc}>
               Create your first API key to get started
@@ -217,7 +218,7 @@ export function ApiKeysScreen({}: ApiKeysScreenProps) {
             <TextInput
               style={styles.input}
               placeholder="E.g., Mobile App, Backend Service"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor={theme.colors.textTertiary}
               value={label}
               onChangeText={setLabel}
               maxLength={100}
@@ -265,7 +266,7 @@ export function ApiKeysScreen({}: ApiKeysScreenProps) {
               <Ionicons
                 name="warning"
                 size={20}
-                color="#F59E0B"
+                color={theme.colors.warning}
                 style={styles.warningIcon}
               />
               <Text style={styles.warningText}>
@@ -318,7 +319,7 @@ export function ApiKeysScreen({}: ApiKeysScreenProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.surface,
   },
   centerContainer: {
     flex: 1,
@@ -335,7 +336,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 12,
     marginBottom: 12,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: theme.colors.surfaceLight,
     borderRadius: 8,
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -346,17 +347,17 @@ const styles = StyleSheet.create({
   keyLabel: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
     marginBottom: 4,
   },
   keyId: {
     fontSize: 13,
-    color: '#6B7280',
+    color: theme.colors.textSecondary,
     marginBottom: 2,
   },
   keyDate: {
     fontSize: 12,
-    color: '#9CA3AF',
+    color: theme.colors.textTertiary,
   },
   keyRight: {
     flexDirection: 'row',
@@ -369,23 +370,23 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   statusActive: {
-    backgroundColor: '#D1FAE5',
+    backgroundColor: theme.colors.successLight,
   },
   statusRevoked: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: theme.colors.dangerLight,
   },
   statusText: {
     fontSize: 12,
     fontWeight: '600',
   },
   statusTextActive: {
-    color: '#059669',
+    color: theme.colors.successDark,
   },
   statusTextRevoked: {
-    color: '#DC2626',
+    color: theme.colors.danger,
   },
   deleteAction: {
-    backgroundColor: '#DC2626',
+    backgroundColor: theme.colors.danger,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 20,
@@ -400,12 +401,12 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
     marginTop: 12,
   },
   emptyDesc: {
     fontSize: 14,
-    color: '#9CA3AF',
+    color: theme.colors.textTertiary,
     marginTop: 4,
   },
   fab: {
@@ -420,7 +421,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.surface,
     borderTopLeftRadius: 16,
     borderTopRightRadius: 16,
     paddingHorizontal: 16,
@@ -430,28 +431,28 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
     marginBottom: 20,
   },
   label: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#6B7280',
+    color: theme.colors.textSecondary,
     marginBottom: 8,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: theme.colors.border,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 15,
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
     marginBottom: 4,
   },
   charCount: {
     fontSize: 12,
-    color: '#9CA3AF',
+    color: theme.colors.textTertiary,
     marginBottom: 20,
   },
   modalActions: {
@@ -467,9 +468,9 @@ const styles = StyleSheet.create({
   },
   warningBox: {
     flexDirection: 'row',
-    backgroundColor: '#FFFBEB',
+    backgroundColor: theme.colors.warningLight,
     borderLeftWidth: 4,
-    borderLeftColor: '#F59E0B',
+    borderLeftColor: theme.colors.warning,
     padding: 12,
     borderRadius: 6,
     marginVertical: 16,
@@ -481,26 +482,26 @@ const styles = StyleSheet.create({
   warningText: {
     flex: 1,
     fontSize: 13,
-    color: '#92400E',
+    color: theme.colors.warningDark,
     fontWeight: '500',
   },
   keyDisplayLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#6B7280',
+    color: theme.colors.textSecondary,
     marginBottom: 8,
   },
   keyDisplayBox: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: theme.colors.gray100,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: theme.colors.border,
     borderRadius: 8,
     padding: 12,
     marginBottom: 20,
   },
   keyDisplayText: {
     fontSize: 12,
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
     fontFamily: 'monospace',
     lineHeight: 18,
   },

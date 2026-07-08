@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 // @ts-ignore
 import { Ionicons } from '@expo/vector-icons';
 import { Button } from 'react-native-paper';
+import { theme } from '../../config/theme';
 
 interface Props {
   icon: string;
@@ -21,7 +22,7 @@ export function EmptyState({
 }: Props) {
   return (
     <View style={styles.container}>
-      <Ionicons name={icon} size={48} color="#9CA3AF" />
+      <Ionicons name={icon} size={48} color={theme.colors.textTertiary} />
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.description}>{description}</Text>
       {ctaLabel && onCta && (
@@ -41,6 +42,6 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   title: { fontSize: 18, fontWeight: '600', marginTop: 12 },
-  description: { fontSize: 14, color: '#6B7280', textAlign: 'center', marginTop: 4 },
+  description: { fontSize: 14, color: theme.colors.textSecondary, textAlign: 'center', marginTop: 4 },
   button: { marginTop: 16 },
 });

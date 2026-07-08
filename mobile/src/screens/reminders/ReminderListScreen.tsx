@@ -20,6 +20,7 @@ import { StatusBadge } from '../../components/common/StatusBadge';
 import { getAvatarColor, getInitials } from '../../utils/avatarColor';
 import { formatRemindAt, isOverdue } from '../../utils/datetime';
 import type { ReminderResponse, ReminderStatus } from '../../api/types';
+import { theme } from '../../config/theme';
 
 type ReminderListScreenProps = NativeStackScreenProps<any, 'ReminderList'>;
 
@@ -119,7 +120,7 @@ export function ReminderListScreen({
     if (!isFetchingNextPage) return null;
     return (
       <View style={styles.loadMoreContainer}>
-        <ActivityIndicator size="small" color="#3B82F6" />
+        <ActivityIndicator size="small" color={theme.colors.primary} />
         <Text style={styles.loadMore}>Loading more...</Text>
       </View>
     );
@@ -144,7 +145,7 @@ export function ReminderListScreen({
 
       {isLoading ? (
         <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color="#3B82F6" />
+          <ActivityIndicator size="large" color={theme.colors.primary} />
         </View>
       ) : reminders.length === 0 ? (
         <EmptyState
@@ -184,7 +185,7 @@ export function ReminderListScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.surface,
   },
   centerContainer: {
     flex: 1,
@@ -203,7 +204,7 @@ const styles = StyleSheet.create({
   row: {
     padding: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: theme.colors.gray100,
   },
   overdueIndicator: {
     marginBottom: 4,
@@ -211,7 +212,7 @@ const styles = StyleSheet.create({
   overdueText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#DC2626',
+    color: theme.colors.danger,
   },
   content: {
     flex: 1,
@@ -219,12 +220,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
     marginBottom: 4,
   },
   description: {
     fontSize: 14,
-    color: '#6B7280',
+    color: theme.colors.textSecondary,
     marginBottom: 8,
   },
   metadata: {
@@ -247,18 +248,18 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   initials: {
-    color: '#FFFFFF',
+    color: theme.colors.surface,
     fontWeight: '700',
     fontSize: 12,
   },
   contactName: {
     fontSize: 13,
-    color: '#4B5563',
+    color: theme.colors.gray600,
     fontWeight: '500',
   },
   reminderTime: {
     fontSize: 12,
-    color: '#9CA3AF',
+    color: theme.colors.textTertiary,
   },
   badges: {
     flexDirection: 'row',
@@ -278,7 +279,7 @@ const styles = StyleSheet.create({
   loadMore: {
     textAlign: 'center',
     padding: 12,
-    color: '#9CA3AF',
+    color: theme.colors.textTertiary,
     marginLeft: 8,
   },
 });

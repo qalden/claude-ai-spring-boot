@@ -18,6 +18,7 @@ import { OfflineBanner } from '../../components/common/OfflineBanner';
 import { EmptyState } from '../../components/common/EmptyState';
 import { getAvatarColor, getInitials } from '../../utils/avatarColor';
 import type { PersonResponse } from '../../api/types';
+import { theme } from '../../config/theme';
 
 type ContactListScreenProps = NativeStackScreenProps<any, 'ContactList'>;
 
@@ -96,7 +97,7 @@ export function ContactListScreen({
     if (!isFetchingNextPage) return null;
     return (
       <View style={styles.loadMoreContainer}>
-        <ActivityIndicator size="small" color="#3B82F6" />
+        <ActivityIndicator size="small" color={theme.colors.primary} />
         <Text style={styles.loadMore}>Loading more...</Text>
       </View>
     );
@@ -120,7 +121,7 @@ export function ContactListScreen({
               onPress={() => setMenuVisible(true)}
               style={styles.menuButton}
             >
-              <Ionicons name="ellipsis-vertical" size={24} color="#1F2937" />
+              <Ionicons name="ellipsis-vertical" size={24} color={theme.colors.textPrimary} />
             </TouchableOpacity>
           }
         >
@@ -136,7 +137,7 @@ export function ContactListScreen({
 
       {isLoading ? (
         <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color="#3B82F6" />
+          <ActivityIndicator size="large" color={theme.colors.primary} />
         </View>
       ) : persons.length === 0 ? (
         <EmptyState
@@ -178,7 +179,7 @@ export function ContactListScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.surface,
   },
   centerContainer: {
     flex: 1,
@@ -201,7 +202,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     padding: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: theme.colors.gray100,
     alignItems: 'center',
   },
   avatar: {
@@ -212,7 +213,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   initials: {
-    color: '#FFFFFF',
+    color: theme.colors.surface,
     fontWeight: '700',
     fontSize: 16,
   },
@@ -223,17 +224,17 @@ const styles = StyleSheet.create({
   name: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#1F2937',
+    color: theme.colors.textPrimary,
     marginBottom: 2,
   },
   email: {
     fontSize: 14,
-    color: '#6B7280',
+    color: theme.colors.textSecondary,
     marginBottom: 2,
   },
   phone: {
     fontSize: 12,
-    color: '#9CA3AF',
+    color: theme.colors.textTertiary,
   },
   fab: {
     position: 'absolute',
@@ -249,7 +250,7 @@ const styles = StyleSheet.create({
   loadMore: {
     textAlign: 'center',
     padding: 12,
-    color: '#9CA3AF',
+    color: theme.colors.textTertiary,
     marginLeft: 8,
   },
 });
