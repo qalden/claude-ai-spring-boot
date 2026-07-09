@@ -1,6 +1,6 @@
 {
   "name": "mobile",
-  "version": "1.0.0",
+  "version": "1.0.15",
   "main": "index.ts",
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",
