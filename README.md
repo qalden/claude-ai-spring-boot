@@ -2,7 +2,29 @@
 
 A multi-module Spring Boot 3.4.4 REST API exposing CRUD operations on `Person` and `Reminder` resources, secured with JWT/OAuth2 via Keycloak, backed by PostgreSQL, and deployable locally on Kubernetes using Skaffold.
 
-**Version:** 1.0.14
+**Version:** 1.0.15
+
+### v1.0.15 — Mobile purple-theme redesign & component test coverage
+
+Presentation-layer reskin of the Expo mobile app to the violet design system,
+plus the first component-test suite for the theme-tokenized UI. **No backend,
+schema, or API changes** — this release touches only `mobile/`.
+
+**Theme tokenization:**
+
+- Semantic color tokens (`primary`, `surface`, `danger*`, `gray*`, `textPrimary`,
+  `textSecondary`, …) are defined once in `mobile/src/config/theme.ts` and referenced
+  everywhere. No stray hex values remain in component `StyleSheet` definitions.
+- Components refactored to resolve every color from the theme, so the palette can be
+  swapped by editing one file.
+
+**Test suite (new):**
+
+- `@testing-library/react-native` v14 harness wired up (`test-renderer` peer,
+  `@expo/vector-icons` jest mock, `moduleNameMapper`).
+- Component tests for `EmptyState`, `PriorityBadge`, `StatusBadge`, and
+  `ContactChecklistRow` assert that rendered styles trace back to theme tokens.
+- **23 tests across 5 suites, all passing** (`cd mobile && npm test`).
 
 ### v1.0.14 — Backend API Stabilization & Bug Fixes
 
